@@ -1,0 +1,57 @@
+{
+  "json": {
+    "doc_type": "bill",
+    "sender_name": "Riverside Water",
+    "sender_email": null,
+    "amount_due": 34.1,
+    "currency": "GBP",
+    "due_date": "{{today+12d}}",
+    "late_fee": null,
+    "invoice_id": "RW-88412",
+    "account_ref": "RW-31877",
+    "payee_name": "Riverside Water",
+    "payee_sort_code": "30-11-62",
+    "payee_account_no": "70992145",
+    "line_items": [
+      {
+        "label": "Water supply",
+        "amount": 18.2
+      },
+      {
+        "label": "Wastewater",
+        "amount": 15.9
+      }
+    ],
+    "total": 34.1,
+    "subscription_name": null,
+    "monthly_cost": null,
+    "renewal_date": null,
+    "previous_amount": null,
+    "new_amount": null,
+    "appointment_start": null,
+    "appointment_location": null,
+    "deadline_date": null,
+    "deadline_what": null,
+    "plan_options": [],
+    "speakers": [],
+    "claim_ref": null,
+    "claim_status_stated": null,
+    "evidence": {
+      "amount_due": "Total due ........................... £34.10",
+      "due_date": "Please pay by {{today+12d|%d %B %Y}}.",
+      "payee_account_no": "Account number: 70992145",
+      "renewal_date": null,
+      "appointment_start": null
+    },
+    "plain_summary": {
+      "what_is_it": "Your quarterly water bill from Riverside Water.",
+      "need_to_act": "Yes, it needs paying by the due date.",
+      "if_ignored": "The bill would become overdue."
+    },
+    "requested_actions_in_text": [
+      "Pay £34.10 by the due date"
+    ],
+    "confidence": 0.95,
+    "missing_fields": []
+  }
+}

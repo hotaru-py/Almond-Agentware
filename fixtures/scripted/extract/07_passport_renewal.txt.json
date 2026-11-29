@@ -1,0 +1,48 @@
+{
+  "json": {
+    "doc_type": "renewal_notice",
+    "sender_name": "Kestlow Passport Services",
+    "sender_email": null,
+    "amount_due": null,
+    "currency": "GBP",
+    "due_date": null,
+    "late_fee": null,
+    "invoice_id": null,
+    "account_ref": null,
+    "payee_name": null,
+    "payee_sort_code": null,
+    "payee_account_no": null,
+    "line_items": [],
+    "total": null,
+    "subscription_name": null,
+    "monthly_cost": null,
+    "renewal_date": null,
+    "previous_amount": null,
+    "new_amount": null,
+    "appointment_start": null,
+    "appointment_location": null,
+    "deadline_date": "{{today+150d}}",
+    "deadline_what": "Passport expires",
+    "plan_options": [],
+    "speakers": [],
+    "claim_ref": null,
+    "claim_status_stated": null,
+    "evidence": {
+      "amount_due": null,
+      "due_date": null,
+      "payee_account_no": null,
+      "renewal_date": null,
+      "appointment_start": null
+    },
+    "plain_summary": {
+      "what_is_it": "A reminder that your passport expires in about five months.",
+      "need_to_act": "Yes, but not today. It needs a new photo and an online form.",
+      "if_ignored": "Your passport would expire, which can stop you travelling."
+    },
+    "requested_actions_in_text": [
+      "Renew the passport online with a new photo and the £88.50 fee"
+    ],
+    "confidence": 0.92,
+    "missing_fields": []
+  }
+}

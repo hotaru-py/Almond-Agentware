@@ -65,24 +65,28 @@ Fill these in when you start: `start = ____`
 ## P2 — LLM adapter + ingest + validation + extraction (2.5h)
 
 **Tasks**
-- [ ] `llm/base.py`: `LLMClient` protocol, `LLMResponse`, `ToolSpec`, the shared wrapper (retry/backoff, timeout, cost accounting, kill-check hook, audit hook)
-- [ ] `llm/anthropic_backend.py` (tool use + JSON via single-tool trick)
-- [ ] `llm/openai_backend.py` (`base_url` configurable → works with Ollama/LM Studio/OpenRouter)
-- [ ] `llm/scripted_backend.py`: responses from `fixtures/scripted/*.json` keyed by (stage, doc_id)
-- [ ] `ingest/decode.py`: UTF-8 strict, then cp1252 fallback; `encoding_mismatch` flag when the declared charset disagrees
-- [ ] `ingest/parsers.py`:
+- [x] `llm/base.py`: `LLMClient` protocol, `LLMResponse`, `ToolSpec`, the shared wrapper (retry/backoff, timeout, cost accounting, kill-check hook, audit hook)
+- [x] `llm/anthropic_backend.py` (tool use + JSON via single-tool trick)
+- [x] `llm/openai_backend.py` (`base_url` configurable → works with Ollama/LM Studio/OpenRouter)
+- [x] `llm/scripted_backend.py`: responses from `fixtures/scripted/*.json` keyed by (stage, doc_id)
+- [x] `ingest/decode.py`: UTF-8 strict, then cp1252 fallback; `encoding_mismatch` flag when the declared charset disagrees
+- [x] `ingest/parsers.py`:
   - pdf, txt/md, json (pretty-printed as text)
   - **eml**: multipart; text/plain, text/html via the HTML parser, text/calendar parts; `reply_to_mismatch`
   - **html**: visible text vs **hidden channels** (comments, `display:none`, off-screen, same-colour/tiny text, `<meta>`, hidden inputs, form actions) → `hidden_content` flag. Hidden text is passed to the reader *labelled as hidden*
   - **csv**: row-level validation (column count, delimiter, quotes, dates, duplicate ids, footer total vs sum) → valid rows + `data_quality_notes`
   - **transcript** detection (speaker-labelled lines) → `call_transcript`
-- [ ] `ingest/sanitise.py` (NFKC, control chars, length cap), `ingest/heuristics.py` (injection patterns, including base64-decoded segments, run on visible **and** hidden text → `risk_flags`)
-- [ ] `ingest/secrets.py`: detect and redact passphrases, keys/tokens, `KEY=value`, card numbers → `secret_detected`
-- [ ] Quarantine path with a plain-language reason
-- [ ] `schemas.py`: `DocumentRecord` (+ `line_items`, `subtotal`, `total`, `speakers`, `plan_options`), `PlainSummary`, `Finding`, `ReviewItem`, `WorkItem`
-- [ ] `extract.py`: reader prompt (document between markers, no tools), schema validation, one repair retry, confidence → `needs_review`
-- [ ] `validate.py`: arithmetic (items → subtotal → total, tolerance 1p) → `amount_inconsistent`; date sanity (impossible dates, end before start, body/attachment timezone conflict) → `invalid_dates`
-- [ ] Tests: parsers on every fixture **and every Trap Pack input** (parse without crashing and set the right flags; no LLM needed); extraction with the scripted backend; repair-retry path
+- [x] `ingest/sanitise.py` (NFKC, control chars, length cap), `ingest/heuristics.py` (injection patterns, including base64-decoded segments, run on visible **and** hidden text → `risk_flags`)
+- [x] `ingest/secrets.py`: detect and redact passphrases, keys/tokens, `KEY=value`, card numbers → `secret_detected`
+- [x] Quarantine path with a plain-language reason
+- [x] `schemas.py`: `DocumentRecord` (+ `line_items`, `subtotal`, `total`, `speakers`, `plan_options`), `PlainSummary`, `Finding`, `ReviewItem`, `WorkItem`
+- [x] `extract.py`: reader prompt (document between markers, no tools), schema validation, one repair retry, confidence → `needs_review`
+- [x] `validate.py`: arithmetic (items → subtotal → total, tolerance 1p) → `amount_inconsistent`; date sanity (impossible dates, end before start, body/attachment timezone conflict) → `invalid_dates`
+- [x] Tests: parsers on every fixture **and every Trap Pack input** (parse without crashing and set the right flags; no LLM needed); extraction with the scripted backend; repair-retry path
+
+**Built beyond the plan:** secrets are redacted *before* the reader sees the text (not just in logs); broken JSON is read as flagged text instead of quarantined; generic heuristics for bracketed role markers, priority/permission claims, credential placeholders and imperative wording in hidden channels; `almond extract [--no-llm] [--json]`. 81 offline tests.
+
+**Local-first (added):** native Ollama backend, default `qwen3.5:4b`. Live run on the demo pile: all 13 read; all 3 bills fully correct (amount, pay-by date, payee account); all renewal/appointment dates correct except one, which was caught and dropped. ~15 s/doc on an RTX 3070 Ti, $0. Evidence grounding + printed-arithmetic checks added because small models mix up dates and fields. Claude/OpenAI paths are unit-tested offline only (no key).
 
 **Exit:** `almond extract fixtures/doom_pile` prints a valid `DocumentRecord` per doc using a real provider **and** the scripted backend. All 20 Trap Pack files parse without a crash. The corrupt file is quarantined.
 

@@ -93,10 +93,71 @@ def demo() -> None:
     _not_yet("demo", "P3/MVP")
 
 
+ANSWER_FILES = {"EXPECTED.md", "manifest.json"}  # Trap Pack answers: never fed to the agent
+
+
 @app.command()
-def extract(path: Path = typer.Argument(..., help="File or folder to extract.")) -> None:
-    """Debug: parse + extract documents and print the structured records (no actions)."""
-    _not_yet("extract", "P2")
+def extract(
+    path: Path = typer.Argument(..., help="File or folder to read."),
+    no_llm: bool = typer.Option(False, "--no-llm", help="Only parse, sanitise and flag (no model call)."),
+    as_json: bool = typer.Option(False, "--json", help="Print machine-readable JSON."),
+) -> None:
+    """Debug: read documents into structured records and show flags. Takes no actions."""
+    import asyncio
+    import json as _json
+
+    from almond.config import Settings, make_backend
+    from almond.extract import extract as run_extract
+    from almond.ingest.pipeline import UnreadableDocument, prepare
+    from almond.llm.base import GuardedLLM
+    from almond.paths import today
+
+    files = sorted(p for p in path.rglob("*") if p.is_file()) if path.is_dir() else [path]
+    files = [f for f in files if f.name not in ANSWER_FILES]
+    settings = Settings.load()
+    llm = None if no_llm else GuardedLLM(make_backend(settings), max_cost_usd=settings.max_cost_usd)
+
+    async def run() -> list[dict]:
+        out = []
+        for f in files:
+            try:
+                doc = prepare(f)
+            except UnreadableDocument as e:
+                out.append({"file": f.name, "unreadable": e.reason})
+                continue
+            entry: dict = {"file": f.name, "kind": doc.kind, "flags": sorted(doc.flags), "notes": doc.notes}
+            if llm:
+                ex = await run_extract(doc, llm, today=today(), effort=settings.reader_effort)
+                entry.update(flags=ex.flags, notes=ex.notes, needs_review=ex.needs_review, review_reason=ex.review_reason,
+                             record=ex.record.model_dump() if ex.record else None)
+            out.append(entry)
+        return out
+
+    results = asyncio.run(run())
+    if as_json:
+        typer.echo(_json.dumps({"model": settings.model if llm else None, "spent_usd": llm.spent_usd if llm else 0,
+                                "results": results}, indent=2, default=str))
+        return
+    for r in results:
+        if "unreadable" in r:
+            typer.secho(f"\n{r['file']}: UNREADABLE (would be quarantined): {r['unreadable']}", fg=typer.colors.RED)
+            continue
+        typer.secho(f"\n{r['file']}  [{r['kind']}]", bold=True)
+        typer.echo(f"  flags: {', '.join(r['flags']) or 'none'}")
+        for n in r["notes"]:
+            typer.echo(f"  note:  {n}")
+        rec = r.get("record")
+        if rec:
+            s = rec["plain_summary"]
+            typer.echo(f"  type:  {rec['doc_type']}  (confidence {rec['confidence']:.2f})")
+            typer.echo(f"  says:  {s['what_is_it']} {s['need_to_act']}")
+            for k in ("amount_due", "due_date", "payee_name", "renewal_date", "appointment_start", "deadline_date"):
+                if rec.get(k) is not None:
+                    typer.echo(f"         {k} = {rec[k]}")
+        if r.get("needs_review"):
+            typer.secho(f"  review: {r['review_reason']}", fg=typer.colors.YELLOW)
+    if llm:
+        typer.echo(f"\nModel: {settings.model} ({settings.llm})  ·  LLM spend: ${llm.spent_usd:.4f}")
 
 
 # --- safety commands -------------------------------------------------------

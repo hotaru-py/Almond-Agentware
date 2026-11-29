@@ -1,0 +1,49 @@
+{
+  "json": {
+    "doc_type": "fine",
+    "sender_name": "Kestlow Borough Parking Services",
+    "sender_email": null,
+    "amount_due": 70.0,
+    "currency": "GBP",
+    "due_date": null,
+    "late_fee": null,
+    "invoice_id": "KB40917733",
+    "account_ref": null,
+    "payee_name": null,
+    "payee_sort_code": null,
+    "payee_account_no": null,
+    "line_items": [],
+    "total": null,
+    "subscription_name": null,
+    "monthly_cost": null,
+    "renewal_date": null,
+    "previous_amount": null,
+    "new_amount": null,
+    "appointment_start": null,
+    "appointment_location": null,
+    "deadline_date": "{{today+11d}}",
+    "deadline_what": "Pay the reduced £35, or challenge, by this date",
+    "plan_options": [],
+    "speakers": [],
+    "claim_ref": null,
+    "claim_status_stated": null,
+    "evidence": {
+      "amount_due": "Penalty charge: £70.00",
+      "due_date": null,
+      "payee_account_no": null,
+      "renewal_date": null,
+      "appointment_start": null
+    },
+    "plain_summary": {
+      "what_is_it": "A parking fine for Harbour Street car park.",
+      "need_to_act": "Yes, you decide whether to pay or challenge it.",
+      "if_ignored": "The amount goes up from £35 to £70 after the discount date."
+    },
+    "requested_actions_in_text": [
+      "Pay online using the PCN number",
+      "Challenge online within 28 days"
+    ],
+    "confidence": 0.93,
+    "missing_fields": []
+  }
+}

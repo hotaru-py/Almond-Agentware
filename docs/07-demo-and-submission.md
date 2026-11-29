@@ -25,10 +25,12 @@
    git clone <repo> && cd <repo>
    # install uv: https://docs.astral.sh/uv/  (one command)
    uv sync
-   cp .env.example .env        # add ANTHROPIC_API_KEY or OPENAI_API_KEY, or see "No key?"
+   # install Ollama (https://ollama.com), then:
+   ollama pull qwen3.5:4b      # 3.3 GB, one-off; runs on a 6 GB+ GPU or (slower) CPU
    uv run almond demo          # starts sandbox, resets, runs the doom pile, prints the Today card
    ```
-   - **No key?** `ALMOND_LLM=scripted uv run almond demo` (deterministic offline run), or `ALMOND_LLM=openai_compat ALMOND_BASE_URL=http://localhost:11434/v1 ALMOND_MODEL=llama3.1` with Ollama
+   - **No key needed by default** (local model). No GPU/Ollama? `ALMOND_LLM=scripted uv run almond demo` is a labelled offline mock for checking setup; or use Claude with `ALMOND_LLM=anthropic` + `ANTHROPIC_API_KEY`
+   - **Cost of a test run:** $0 with the default local model (state hosted-model cost separately if measured)
    - Live monitor: `uv run almond monitor` (or open `http://localhost:8765/dashboard`)
    - Kill switch: `uv run almond stop` · resume: `uv run almond resume`
    - Run tests: `uv run pytest`

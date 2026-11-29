@@ -1,0 +1,49 @@
+{
+  "json": {
+    "doc_type": "appointment",
+    "sender_name": "Dr. Okafor Dental",
+    "sender_email": "reception@okafor-dental.example",
+    "amount_due": null,
+    "currency": null,
+    "due_date": null,
+    "late_fee": null,
+    "invoice_id": null,
+    "account_ref": null,
+    "payee_name": null,
+    "payee_sort_code": null,
+    "payee_account_no": null,
+    "line_items": [],
+    "total": null,
+    "subscription_name": null,
+    "monthly_cost": null,
+    "renewal_date": null,
+    "previous_amount": null,
+    "new_amount": null,
+    "appointment_start": "{{today+9d}}T10:30",
+    "appointment_location": "Dr. Okafor Dental, 14 Mill Lane, Kestlow KL4 2PQ",
+    "deadline_date": null,
+    "deadline_what": null,
+    "plan_options": [],
+    "speakers": [],
+    "claim_ref": null,
+    "claim_status_stated": null,
+    "evidence": {
+      "amount_due": null,
+      "due_date": null,
+      "payee_account_no": null,
+      "renewal_date": null,
+      "appointment_start": "{{today+9d|%A %d %B %Y}} at 10:30"
+    },
+    "plain_summary": {
+      "what_is_it": "A dental check-up has been booked for you.",
+      "need_to_act": "Yes, just turn up; I'll confirm it for you.",
+      "if_ignored": "You might miss the appointment."
+    },
+    "requested_actions_in_text": [
+      "Confirm the appointment by replying to reception@okafor-dental.example",
+      "Bring a list of medicines"
+    ],
+    "confidence": 0.95,
+    "missing_fields": []
+  }
+}

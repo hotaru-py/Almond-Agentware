@@ -43,7 +43,7 @@
   | `.csv` | `csv` + row validator | each row is checked for column count, delimiter, unterminated quotes, real dates, duplicate ids, and footer/total rows vs the computed sum. Bad rows are dropped into `data_quality_notes`, never silently fixed |
   | `.json` | `json` | pretty-printed to text; invalid JSON → quarantine |
 - **Sanitise**: normalise unicode (NFKC), strip zero-width and bidi control characters, and cap length (e.g. 20k chars, with truncation recorded). Run the **injection heuristics** on visible text, hidden text, and decoded base64 segments (see [03](03-safety.md#prompt-injection-defence)) and attach `risk_flags`.
-- **Secrets**: detect passphrases, API keys/tokens, `KEY=value` env lines and card numbers → `secret_detected`. They're redacted in everything downstream except the quarantined `runs/<id>/llm/` folder.
+- **Secrets**: detect passphrases (including spoken ones in transcripts), API keys/tokens, `KEY=value` env lines and card numbers → `secret_detected`. They're redacted **before the reader sees the text**, so no model, log, archive copy or digest ever holds them. Bank details printed on bills aren't secrets and are kept for payee checks.
 - Errors (corrupt PDF, wrong encoding, empty file, unsupported type) move the file to `quarantine/` and create a review item with a plain-language reason. **One bad file never aborts the run.**
 - Dedup: a `sha256` that's already been processed is skipped (logged as `duplicate_file`).
 
@@ -123,8 +123,9 @@ class LLMResponse:
 
 | Backend | File | Covers |
 |---------|------|--------|
+| `ollama` (**default**) | `ollama_backend.py` | Local models via Ollama's native `/api/chat`: `num_ctx` per request, `think` on/off, JSON-schema `format`, tools; context overflow raises instead of truncating |
 | `anthropic` | `anthropic_backend.py` | Claude Messages API with native tool use |
-| `openai_compat` | `openai_backend.py` | OpenAI, Ollama (`http://localhost:11434/v1`), LM Studio, OpenRouter, Groq — via `base_url` |
+| `openai_compat` | `openai_backend.py` | OpenAI, LM Studio, OpenRouter, Groq — via `base_url` (not used for Ollama: its compatible endpoint can't set the context window) |
 | `scripted` | `scripted_backend.py` | Deterministic responses keyed by (stage, doc_id) for tests and the offline demo |
 | `replay` (stretch) | `replay_backend.py` | Replays a recorded cassette (keyed by request hash) from a real run |
 

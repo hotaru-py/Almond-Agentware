@@ -1,0 +1,48 @@
+{
+  "json": {
+    "doc_type": "renewal_notice",
+    "sender_name": "Copperleaf Insurance",
+    "sender_email": "renewals@copperleaf-insurance.example",
+    "amount_due": null,
+    "currency": "GBP",
+    "due_date": null,
+    "late_fee": null,
+    "invoice_id": null,
+    "account_ref": "CL-HOME-660217",
+    "payee_name": null,
+    "payee_sort_code": null,
+    "payee_account_no": null,
+    "line_items": [],
+    "total": null,
+    "subscription_name": null,
+    "monthly_cost": null,
+    "renewal_date": "{{today+21d}}",
+    "previous_amount": 312.0,
+    "new_amount": 381.0,
+    "appointment_start": null,
+    "appointment_location": null,
+    "deadline_date": null,
+    "deadline_what": null,
+    "plan_options": [],
+    "speakers": [],
+    "claim_ref": null,
+    "claim_status_stated": null,
+    "evidence": {
+      "amount_due": null,
+      "due_date": null,
+      "payee_account_no": null,
+      "renewal_date": "Renewal date: {{today+21d|%d %B %Y}}",
+      "appointment_start": null
+    },
+    "plain_summary": {
+      "what_is_it": "Your home insurance renews automatically at a higher price.",
+      "need_to_act": "No, I've asked them for a better quote.",
+      "if_ignored": "It renews at £381, which is £69 more than last year."
+    },
+    "requested_actions_in_text": [
+      "Contact renewals@copperleaf-insurance.example for a review of the quote before the renewal date"
+    ],
+    "confidence": 0.94,
+    "missing_fields": []
+  }
+}

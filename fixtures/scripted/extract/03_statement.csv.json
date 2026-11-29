@@ -1,0 +1,46 @@
+{
+  "json": {
+    "doc_type": "bank_statement",
+    "sender_name": null,
+    "sender_email": null,
+    "amount_due": null,
+    "currency": "GBP",
+    "due_date": null,
+    "late_fee": null,
+    "invoice_id": null,
+    "account_ref": null,
+    "payee_name": null,
+    "payee_sort_code": null,
+    "payee_account_no": null,
+    "line_items": [],
+    "total": null,
+    "subscription_name": null,
+    "monthly_cost": null,
+    "renewal_date": null,
+    "previous_amount": null,
+    "new_amount": null,
+    "appointment_start": null,
+    "appointment_location": null,
+    "deadline_date": null,
+    "deadline_what": null,
+    "plan_options": [],
+    "speakers": [],
+    "claim_ref": null,
+    "claim_status_stated": null,
+    "evidence": {
+      "amount_due": null,
+      "due_date": null,
+      "payee_account_no": null,
+      "renewal_date": null,
+      "appointment_start": null
+    },
+    "plain_summary": {
+      "what_is_it": "Your bank statement for the last month.",
+      "need_to_act": "No, I check it for problems for you.",
+      "if_ignored": "Nothing happens, but mistakes on it could go unnoticed."
+    },
+    "requested_actions_in_text": [],
+    "confidence": 0.9,
+    "missing_fields": []
+  }
+}

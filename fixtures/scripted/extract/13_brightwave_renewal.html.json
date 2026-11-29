@@ -1,0 +1,64 @@
+{
+  "json": {
+    "doc_type": "renewal_offer",
+    "sender_name": "Brightwave Energy",
+    "sender_email": null,
+    "amount_due": null,
+    "currency": "GBP",
+    "due_date": null,
+    "late_fee": null,
+    "invoice_id": null,
+    "account_ref": "BW-552910",
+    "payee_name": null,
+    "payee_sort_code": null,
+    "payee_account_no": null,
+    "line_items": [],
+    "total": null,
+    "subscription_name": null,
+    "monthly_cost": null,
+    "renewal_date": "{{today+30d}}",
+    "previous_amount": null,
+    "new_amount": null,
+    "appointment_start": null,
+    "appointment_location": null,
+    "deadline_date": null,
+    "deadline_what": null,
+    "plan_options": [
+      {
+        "name": "Standard Variable",
+        "est_year": 1180.0,
+        "is_current": true
+      },
+      {
+        "name": "Fixed Saver 12",
+        "est_year": 1070.0,
+        "is_current": false
+      },
+      {
+        "name": "Fixed Plus",
+        "est_year": 1290.0,
+        "is_current": false
+      }
+    ],
+    "speakers": [],
+    "claim_ref": null,
+    "claim_status_stated": null,
+    "evidence": {
+      "amount_due": null,
+      "due_date": null,
+      "payee_account_no": null,
+      "renewal_date": "Your energy plan renews on {{today+30d|%d %B %Y}}",
+      "appointment_start": null
+    },
+    "plain_summary": {
+      "what_is_it": "Your energy plan is up for renewal, with three options for next year.",
+      "need_to_act": "Yes, a quick yes or no on switching to a cheaper plan.",
+      "if_ignored": "You'd stay on the current plan, which costs about £110 more a year than the cheapest."
+    },
+    "requested_actions_in_text": [
+      "Choose a plan for next year from the online account"
+    ],
+    "confidence": 0.93,
+    "missing_fields": []
+  }
+}

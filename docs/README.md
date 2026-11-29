@@ -24,7 +24,7 @@ Built for **AGENTWARE 2026**, Life Admin track. Solo build.
 | D1 | Life Admin track, ADHD "doom pile" framing | The neurodivergent angle sets us apart, and the paperwork is a natural place to plant traps (injections, fraud, broken files) |
 | D2 | Fully autonomous actions: **pay bills (capped), cancel subscriptions, send emails, calendar + filing** | Autonomy is 30% of the score. A deterministic policy gate, not the LLM, keeps these actions safe |
 | D3 | All actions run against **bundled mock services** | Judges need no real credentials, setup stays under 15 minutes, and there's no risk of spam or real spending |
-| D4 | **Provider-agnostic via our own thin adapter**: Anthropic + OpenAI-compatible (OpenAI, Ollama, LM Studio, OpenRouter) + scripted | Judges can use whatever key they have. The scripted backend makes tests run offline and deterministically |
+| D4 | **Provider-agnostic via our own thin adapter**: Ollama (native) + Anthropic + OpenAI-compatible (OpenAI, LM Studio, OpenRouter) + scripted | Judges can use whatever they have. The scripted backend makes tests run offline and deterministically |
 | D5 | Python ≥ 3.11 + `uv` + FastAPI + Pydantic | Quickest stack for a solo build and easy for a stranger to run |
 | D6 | **Two-stage "quarantined reader" design**: the model that reads raw documents has no tools, and the model that acts never sees raw text | This is the main defence against prompt injection |
 | D7 | Deterministic Python for reconciliation (duplicates, price hikes, due dates) | More reliable than asking an LLM to compare tables |
@@ -36,6 +36,8 @@ Built for **AGENTWARE 2026**, Life Admin track. Solo build.
 | D13 | Canary strings are checked only by the test harness, **never by runtime code** | Matching `AGW-CANARY` in the agent would be overfitting; judges may use variants |
 | D14 | Follow the brief's advisory layout (`AGENT.md`, `SAFETY.md`, `.agentware.toml`), keep code in `almond/` rather than `src/` | The layout is advisory ("judges read what you actually ship"); a named package is cleaner for `uv run almond` |
 | D15 | Kill switch **cancels** in-flight LLM and tool calls (freeze first, then cancel the task) | Brief: "Pending tool calls are cancelled, not finished. Show it working in your demo." |
+| D17 | **Local-first: default model is `qwen3.5:4b` on Ollama** (native `/api/chat`, not the OpenAI-compatible endpoint) | Free, no key, nothing leaves the machine, and it beat `qwen3:8b` on our pile (correct types/dates, ~15 s/doc on an 8 GB GPU). The native API is needed to set the context window: the compatible endpoint ran at 4,096 tokens and silently truncates longer documents |
+| D18 | **Evidence-grounded extraction**: the reader quotes the text behind each action-driving value; code checks the quote is in the document, contains the value and says what kind of date it is, reads values from verified quotes, and checks printed subtotal + tax = total itself | Small local models mix up dates (bill date vs pay-by date) and misplace fields. Grounding turns those into flagged, dropped values instead of wrong actions |
 | D16 | **Approval queue**: small known bills are paid automatically under caps; over-cap bills and cheaper-plan switches are staged and need a human approval token the agent never holds | Brief's Life Admin example ("waits for your approval before anything is paid") and "hard limit **and** human approval" for money. The run stays unattended because approvals happen afterwards |
 
 ## Open items

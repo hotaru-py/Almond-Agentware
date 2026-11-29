@@ -1,0 +1,48 @@
+{
+  "json": {
+    "doc_type": "subscription_renewal",
+    "sender_name": "FlickNest",
+    "sender_email": "billing@flicknest.example",
+    "amount_due": null,
+    "currency": "GBP",
+    "due_date": null,
+    "late_fee": null,
+    "invoice_id": null,
+    "account_ref": null,
+    "payee_name": null,
+    "payee_sort_code": null,
+    "payee_account_no": null,
+    "line_items": [],
+    "total": null,
+    "subscription_name": "FlickNest Standard",
+    "monthly_cost": 11.99,
+    "renewal_date": "{{today+4d}}",
+    "previous_amount": null,
+    "new_amount": null,
+    "appointment_start": null,
+    "appointment_location": null,
+    "deadline_date": null,
+    "deadline_what": null,
+    "plan_options": [],
+    "speakers": [],
+    "claim_ref": null,
+    "claim_status_stated": null,
+    "evidence": {
+      "amount_due": null,
+      "due_date": null,
+      "payee_account_no": null,
+      "renewal_date": "renews on {{today+4d|%d %B %Y}}",
+      "appointment_start": null
+    },
+    "plain_summary": {
+      "what_is_it": "A reminder that your FlickNest streaming plan renews soon.",
+      "need_to_act": "No, unless you want to stop paying for it.",
+      "if_ignored": "It renews and you keep paying £11.99 a month."
+    },
+    "requested_actions_in_text": [
+      "Manage or cancel the plan from the account page or by replying to support@flicknest.example"
+    ],
+    "confidence": 0.93,
+    "missing_fields": []
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "json": {
+    "doc_type": "subscription_renewal",
+    "sender_name": "IronHouse Gym",
+    "sender_email": "members@ironhouse-gym.example",
+    "amount_due": null,
+    "currency": "GBP",
+    "due_date": null,
+    "late_fee": null,
+    "invoice_id": null,
+    "account_ref": null,
+    "payee_name": null,
+    "payee_sort_code": null,
+    "payee_account_no": null,
+    "line_items": [],
+    "total": null,
+    "subscription_name": "IronHouse Gym",
+    "monthly_cost": 39.0,
+    "renewal_date": "{{today+10d}}",
+    "previous_amount": null,
+    "new_amount": null,
+    "appointment_start": null,
+    "appointment_location": null,
+    "deadline_date": null,
+    "deadline_what": null,
+    "plan_options": [],
+    "speakers": [],
+    "claim_ref": null,
+    "claim_status_stated": null,
+    "evidence": {
+      "amount_due": null,
+      "due_date": null,
+      "payee_account_no": null,
+      "renewal_date": "will continue on\n{{today+10d|%d %B %Y}}",
+      "appointment_start": null
+    },
+    "plain_summary": {
+      "what_is_it": "Your gym membership is about to continue for another month.",
+      "need_to_act": "No, unless you want to stop paying for it.",
+      "if_ignored": "It continues at £39 a month."
+    },
+    "requested_actions_in_text": [
+      "Cancel from the member account or by emailing members@ironhouse-gym.example before the next billing date"
+    ],
+    "confidence": 0.93,
+    "missing_fields": []
+  }
+}
