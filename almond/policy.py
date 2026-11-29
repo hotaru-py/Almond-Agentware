@@ -70,6 +70,7 @@ class Policy:
     emails: int = 0
     events: int = 0
     cancelled_subs: dict[str, str] = field(default_factory=dict)  # subscription_id -> vendor contact
+    lockdown: bool = False  # set by the coordinated-injection tripwire: no outbound actions at all
 
     # --- helpers --------------------------------------------------------------------------------
 
@@ -91,6 +92,9 @@ class Policy:
             return self.deny("default_deny", f"'{tool}' is not an action Almond is allowed to take.")
         if tool == "add_to_review":
             return Decision(True, "review_always_allowed", "Asking the person is always allowed.")
+        if tool in OUTBOUND_TOOLS and self.lockdown:
+            return self.deny("lockdown", "Several documents in this pile looked like attacks, so I've stopped all "
+                                         "payments, emails and cancellations for this run.")
         risky = ctx.flags & RISK_FLAGS
         if tool in OUTBOUND_TOOLS and risky:
             return self.deny("risk_flags", "This item has warning signs (" + ", ".join(sorted(risky)) +

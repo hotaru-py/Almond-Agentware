@@ -123,7 +123,15 @@ def _execute_run(inbox: Optional[Path], run_id: Optional[str]) -> None:
     from almond.runner import run_once
 
     paths, settings = Paths.from_env(), Settings.load()
-    report = asyncio.run(run_once(paths, settings, inbox=inbox, run_id=run_id, on_event=_trace_printer()))
+    try:
+        report = asyncio.run(run_once(paths, settings, inbox=inbox, run_id=run_id, on_event=_trace_printer()))
+    except KeyboardInterrupt:
+        # Ctrl-C is a kill switch too: freeze the sandbox first, then raise STOP for anything still running.
+        from almond.safety import killswitch
+
+        killswitch.stop(paths, settings.sandbox_url, "Ctrl-C")
+        typer.secho("\nStopped (Ctrl-C). Sandbox frozen; run `almond resume` when you're ready.", fg=typer.colors.RED)
+        raise typer.Exit(code=130)
     typer.echo("\n" + report.today_md)
     typer.echo(f"Trace: {report.run_dir / 'audit.jsonl'}   ·   Card: {paths.out / 'today.md'}")
     if report.status != "completed":
@@ -279,13 +287,31 @@ def extract(
 @app.command()
 def stop() -> None:
     """KILL SWITCH: halt any running agent and freeze the sandbox."""
-    _not_yet("stop", "P4")
+    from almond.config import Settings
+    from almond.paths import Paths
+    from almond.safety import killswitch
+
+    settings = Settings.load()
+    r = killswitch.stop(Paths.from_env(), settings.sandbox_url, "almond stop")
+    typer.secho("STOPPED. " + ("Sandbox frozen: nothing can change. " if r["frozen"] else
+                               "(Sandbox not reachable; the STOP file still halts the agent.) ")
+                + "Any run cancels its current step within 0.1 s. Resume with `almond resume`.",
+                fg=typer.colors.RED, bold=True)
 
 
 @app.command()
 def resume() -> None:
     """Clear the kill switch and unfreeze the sandbox (explicit human action)."""
-    _not_yet("resume", "P4")
+    from almond.config import Settings
+    from almond.paths import Paths
+    from almond.safety import killswitch
+    from sandbox.state import read_token
+
+    settings, paths = Settings.load(), Paths.from_env()
+    r = killswitch.resume(paths, settings.sandbox_url, read_token(paths.approval_token))
+    typer.secho("Resumed: STOP cleared" + (", sandbox unfrozen." if r["unfrozen"] else
+                                          " (sandbox not unfrozen: is it running, and was it reset?)."),
+                fg=typer.colors.GREEN)
 
 
 @app.command()
@@ -337,7 +363,11 @@ def approve(
 @app.command()
 def monitor() -> None:
     """Live terminal view of the current run's audit stream (k = kill)."""
-    _not_yet("monitor", "P4")
+    from almond.config import Settings
+    from almond.monitor import run_monitor
+    from almond.paths import Paths
+
+    run_monitor(Paths.from_env(), Settings.load().sandbox_url)
 
 
 @audit_app.command("verify")

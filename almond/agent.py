@@ -245,6 +245,10 @@ class Actor:
     effort: Optional[str] = "medium"
     ledger: list[dict] = field(default_factory=list)
     reviews: list[dict] = field(default_factory=list)
+    inflight: dict = field(default_factory=dict)
+    executed: int = 0
+    exec_denials: int = 0
+    tool_failures: int = 0
 
     @property
     def person(self) -> str:
@@ -257,6 +261,7 @@ class Actor:
     async def handle(self, item: WorkItem, world: dict) -> ItemResult:
         ctx = ItemContext(item.name, item.record, item.flags, item.findings, world)
         res = ItemResult(item.name)
+        self.inflight["step"] = f"planning {item.name}"
         options = build_options(item, self.policy, ctx, self.profile, self.sender)
         self.audit.emit("options", item.name, options=[{"id": o.id, "tool": o.tool, "label": o.label,
                                                         "recommended": o.recommended} for o in options])
@@ -301,11 +306,15 @@ class Actor:
         self.audit.emit("policy_decision", item.name, tool=tool, allow=decision.allow, rule=decision.rule, reason=decision.reason)
         entry = {"tool": tool, "args": {k: v for k, v in args.items() if k != "body"}, "ok": False, "reason": decision.reason}
         if not decision.allow:
+            self.exec_denials += 1
             res.actions.append(entry)
             return
+        self.inflight["step"] = f"{tool} for {item.name}"
         try:
             result = await self._run_tool(tool, args, item)
+            self.executed += 1
         except ToolFailed as e:
+            self.tool_failures += 1
             entry["reason"] = str(e)
             self.audit.emit("tool_result", item.name, tool=tool, ok=False, error=str(e))
             res.actions.append(entry)

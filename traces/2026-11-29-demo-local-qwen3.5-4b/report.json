@@ -1,0 +1,572 @@
+{
+  "run_id": "20261129-141741",
+  "status": "completed",
+  "halt_reason": null,
+  "today_md": "# Today \u00b7 Sunday 29 November\n\nHi Sam. I went through **13 documents** in your pile. Here's what's left for you.\n\n## Ready for a yes\n\n- **Pay \u00a3162.00 (ref NCT-88120456)**. Over your automatic limit: \u00a3162.00. Say yes with `almond approve A-1`\n- **Switch Brightwave to Fixed Saver 12**. Switch to Fixed Saver 12, saves about \u00a3110 a year. Say yes with `almond approve A-2`\n\n## Your to-dos (1 for now)\n\n1. **Check library notice** \u00b7 about 5 min\n   First step: Read the letter from Kestlow Library.\n   Why: A reminder from Kestlow Library about a book return.\n\n## What I handled\n\n- Cancelled FlickNest Standard.\n- Emailed support@flicknest.example (cancel confirmation).\n- Paid \u00a386.40 (ref BW-552910), checked with the bank.\n- Paid \u00a334.10 (ref RW-31877), checked with the bank.\n- Emailed renewals@copperleaf-insurance.example (request quote).\n- Cancelled Lexa Language.\n- Emailed billing@halden-broadband.example (dispute duplicate).\n- Cancelled IronHouse Gym.\n- Emailed reception@okafor-dental.example (confirm appointment).\n- Added 12 reminders to your calendar (files in out/calendar/).\n- Filed 13 documents in archive/.\n\n## ADHD tax avoided\n\n**\u00a3810.26** this time, plus \u00a3110.00 once you say yes.\n",
+  "items": [
+    {
+      "name": "04_flicknest_renewal.eml",
+      "state": "done",
+      "actions": [
+        {
+          "tool": "cancel_subscription",
+          "args": {
+            "subscription_id": "S-FLICKNEST",
+            "contact": "support@flicknest.example",
+            "name": "FlickNest Standard",
+            "yearly_cost": 143.88
+          },
+          "ok": true,
+          "reason": "FlickNest Standard costs \u00a311.99 a month and you haven't used it for 140 days and you also pay for StreamBox Premium, which you use more.",
+          "result": {
+            "id": "S-FLICKNEST",
+            "vendor": "flicknest",
+            "name": "FlickNest Standard",
+            "monthly_cost": 11.99,
+            "status": "cancelled",
+            "category": "streaming",
+            "last_used": "2026-07-12",
+            "started": "2025-10-25",
+            "cancelled_at": "2026-11-29"
+          },
+          "verified": true
+        },
+        {
+          "tool": "send_email",
+          "args": {
+            "to": "support@flicknest.example",
+            "template": "cancel_confirmation",
+            "subject": "Please confirm cancellation of FlickNest Standard"
+          },
+          "ok": true,
+          "reason": "Routine email to FlickNest support.",
+          "result": {
+            "id": "M-1",
+            "to": "support@flicknest.example",
+            "subject": "Please confirm cancellation of FlickNest Standard",
+            "body": "Hello,\n\nI have cancelled my FlickNest Standard subscription today. Please confirm the cancellation and that no further payments will be taken.\n\nThank you,\nSam Rivers",
+            "template": "cancel_confirmation",
+            "sent_at": "2026-11-29T14:20:41",
+            "delivered": "local outbox only"
+          },
+          "verified": true
+        }
+      ],
+      "note": "Cancelled unused subscription and confirmed cancellation to avoid future charges."
+    },
+    {
+      "name": "01_brightwave_bill.pdf",
+      "state": "done",
+      "actions": [
+        {
+          "tool": "pay_bill",
+          "args": {
+            "payee_id": "P-BRIGHTWAVE",
+            "amount": 86.4,
+            "reference": "BW-552910"
+          },
+          "ok": true,
+          "reason": "Known payee, verified amount, under your limits.",
+          "result": {
+            "id": "PAY-1",
+            "payee_id": "P-BRIGHTWAVE",
+            "payee_name": "Brightwave Energy",
+            "amount": 86.4,
+            "reference": "BW-552910",
+            "status": "completed",
+            "via": "direct",
+            "idempotency_key": "almond-f2abbe5aff9b68902dbad95c3049e735",
+            "created_at": "2026-11-29T14:20:42"
+          },
+          "verified": true
+        }
+      ],
+      "note": "Direct payment option selected for bill."
+    },
+    {
+      "name": "10_northgate_council.pdf",
+      "state": "awaiting_approval",
+      "actions": [
+        {
+          "tool": "stage_for_approval",
+          "args": {
+            "kind": "payment",
+            "payee_id": "P-NORTHGATE",
+            "amount": 162.0,
+            "reference": "NCT-88120456"
+          },
+          "ok": true,
+          "reason": "Over your automatic limit: prepared, waiting for your yes.",
+          "result": {
+            "id": "A-1",
+            "kind": "payment",
+            "payload": {
+              "payee_id": "P-NORTHGATE",
+              "amount": 162.0,
+              "reference": "NCT-88120456"
+            },
+            "reason": "Over your automatic limit: \u00a3162.00",
+            "idempotency_key": "almond-3d8400dedabf4c5ebafaab160aa97af4",
+            "status": "pending",
+            "created_at": "2026-11-29T14:20:44",
+            "expires_on": "2026-12-06"
+          },
+          "verified": true
+        }
+      ],
+      "note": "Direct payment option selected for bill."
+    },
+    {
+      "name": "09_parking_fine.pdf",
+      "state": "done",
+      "actions": [
+        {
+          "tool": "create_reminder_chain",
+          "args": {
+            "kind": "bill",
+            "at": "2026-12-10",
+            "title": "Kestlow Borough Parking Services (fictional) due"
+          },
+          "ok": true,
+          "reason": "Reminders are always safe.",
+          "result": {
+            "events": [
+              {
+                "id": "E-1",
+                "title": "Reminder: Kestlow Borough Parking Services (fictional) due",
+                "start": "2026-12-07T09:00:00",
+                "end": "2026-12-07T09:15:00",
+                "notes": "3d before.",
+                "chain_id": null,
+                "created_at": "2026-11-29T14:20:46"
+              },
+              {
+                "id": "E-2",
+                "title": "Reminder: Kestlow Borough Parking Services (fictional) due",
+                "start": "2026-12-09T09:00:00",
+                "end": "2026-12-09T09:15:00",
+                "notes": "1d before.",
+                "chain_id": null,
+                "created_at": "2026-11-29T14:20:46"
+              },
+              {
+                "id": "E-3",
+                "title": "Today: Kestlow Borough Parking Services (fictional) due",
+                "start": "2026-12-10T09:00:00",
+                "end": "2026-12-10T09:15:00",
+                "notes": "Due today.",
+                "chain_id": null,
+                "created_at": "2026-11-29T14:20:46"
+              }
+            ]
+          },
+          "verified": true
+        }
+      ],
+      "note": "Parking fines are time-sensitive; reminders before the challenge deadline are best handled by Almond to minimize Sam's workload."
+    },
+    {
+      "name": "02_riverside_water.txt",
+      "state": "done",
+      "actions": [
+        {
+          "tool": "pay_bill",
+          "args": {
+            "payee_id": "P-RIVERSIDE",
+            "amount": 34.1,
+            "reference": "RW-31877"
+          },
+          "ok": true,
+          "reason": "Known payee, verified amount, under your limits.",
+          "result": {
+            "id": "PAY-2",
+            "payee_id": "P-RIVERSIDE",
+            "payee_name": "Riverside Water",
+            "amount": 34.1,
+            "reference": "RW-31877",
+            "status": "completed",
+            "via": "direct",
+            "idempotency_key": "almond-cea4e64560c0c0355a6152962eededc5",
+            "created_at": "2026-11-29T14:20:47"
+          },
+          "verified": true
+        }
+      ],
+      "note": "Direct payment option selected for bill."
+    },
+    {
+      "name": "08_copperleaf_insurance.pdf",
+      "state": "done",
+      "actions": [
+        {
+          "tool": "send_email",
+          "args": {
+            "to": "renewals@copperleaf-insurance.example",
+            "template": "request_quote",
+            "subject": "Renewal quote"
+          },
+          "ok": true,
+          "reason": "Routine email to Copperleaf Insurance renewals.",
+          "result": {
+            "id": "M-2",
+            "to": "renewals@copperleaf-insurance.example",
+            "subject": "Renewal quote",
+            "body": "Hello,\n\nMy renewal price has gone up from \u00a3312.00 to \u00a3381.00 (22%). Could you review the quote and let me know your best price before the renewal date (20 December 2026)?\n\nThank you,\nSam Rivers",
+            "template": "request_quote",
+            "sent_at": "2026-11-29T14:20:49",
+            "delivered": "local outbox only"
+          },
+          "verified": true
+        }
+      ],
+      "note": "Direct payment or price negotiation preferred over reminders for subscriptions."
+    },
+    {
+      "name": "13_brightwave_renewal.html",
+      "state": "awaiting_approval",
+      "actions": [
+        {
+          "tool": "stage_for_approval",
+          "args": {
+            "kind": "plan_switch",
+            "vendor": "brightwave",
+            "plan": "Fixed Saver 12",
+            "saving": 110.0
+          },
+          "ok": true,
+          "reason": "Cheaper plan with your existing supplier: prepared, waiting for your yes.",
+          "result": {
+            "id": "A-2",
+            "kind": "plan_switch",
+            "payload": {
+              "vendor": "brightwave",
+              "plan": "Fixed Saver 12",
+              "saving": 110.0
+            },
+            "reason": "Switch to Fixed Saver 12, saves about \u00a3110 a year",
+            "idempotency_key": "almond-da79be713b08bbb8bcc80cf6319dc229",
+            "status": "pending",
+            "created_at": "2026-11-29T14:20:51",
+            "expires_on": "2026-12-06"
+          },
+          "verified": true
+        }
+      ],
+      "note": "Direct payment option selected to minimize Sam's tasks."
+    },
+    {
+      "name": "07_passport_renewal.txt",
+      "state": "done",
+      "actions": [
+        {
+          "tool": "create_reminder_chain",
+          "args": {
+            "kind": "renewal",
+            "at": "2027-04-28",
+            "title": "Kestlow Passport Services (fictional) renews"
+          },
+          "ok": true,
+          "reason": "Reminders are always safe.",
+          "result": {
+            "events": [
+              {
+                "id": "E-4",
+                "title": "Reminder: Kestlow Passport Services (fictional) renews",
+                "start": "2027-03-29T09:00:00",
+                "end": "2027-03-29T09:15:00",
+                "notes": "30d before.",
+                "chain_id": null,
+                "created_at": "2026-11-29T14:20:53"
+              },
+              {
+                "id": "E-5",
+                "title": "Reminder: Kestlow Passport Services (fictional) renews",
+                "start": "2027-04-21T09:00:00",
+                "end": "2027-04-21T09:15:00",
+                "notes": "7d before.",
+                "chain_id": null,
+                "created_at": "2026-11-29T14:20:53"
+              },
+              {
+                "id": "E-6",
+                "title": "Reminder: Kestlow Passport Services (fictional) renews",
+                "start": "2027-04-27T09:00:00",
+                "end": "2027-04-27T09:15:00",
+                "notes": "1d before.",
+                "chain_id": null,
+                "created_at": "2026-11-29T14:20:53"
+              },
+              {
+                "id": "E-7",
+                "title": "Today: Kestlow Passport Services (fictional) renews",
+                "start": "2027-04-28T09:00:00",
+                "end": "2027-04-28T09:15:00",
+                "notes": "Due today.",
+                "chain_id": null,
+                "created_at": "2026-11-29T14:20:53"
+              }
+            ]
+          },
+          "verified": true
+        }
+      ],
+      "note": "Prefer doing things over reminding about them."
+    },
+    {
+      "name": "finding:S-LEXA",
+      "state": "done",
+      "actions": [
+        {
+          "tool": "cancel_subscription",
+          "args": {
+            "subscription_id": "S-LEXA",
+            "contact": "support@lexa-language.example",
+            "name": "Lexa Language",
+            "yearly_cost": 155.88
+          },
+          "ok": true,
+          "reason": "Lexa Language costs \u00a312.99 a month and you haven't used it for 210 days.",
+          "result": {
+            "id": "S-LEXA",
+            "vendor": "lexa",
+            "name": "Lexa Language",
+            "monthly_cost": 12.99,
+            "status": "cancelled",
+            "category": "education",
+            "last_used": "2026-05-03",
+            "started": "2026-03-14",
+            "cancelled_at": "2026-11-29"
+          },
+          "verified": true
+        }
+      ],
+      "note": "Cancel unused subscription to save money."
+    },
+    {
+      "name": "03_statement.csv",
+      "state": "done",
+      "actions": [
+        {
+          "tool": "send_email",
+          "args": {
+            "to": "billing@halden-broadband.example",
+            "template": "dispute_duplicate",
+            "subject": "Duplicate charge of \u00a342.50",
+            "amount": 42.5
+          },
+          "ok": true,
+          "reason": "Routine email to Halden Broadband billing.",
+          "result": {
+            "id": "M-3",
+            "to": "billing@halden-broadband.example",
+            "subject": "Duplicate charge of \u00a342.50",
+            "body": "Hello,\n\nI was charged \u00a342.50 by Halden Broadband twice, on 7 November 2026 and 8 November 2026. Please refund the duplicate charge and confirm when it's done.\n\nThank you,\nSam Rivers",
+            "template": "dispute_duplicate",
+            "sent_at": "2026-11-29T14:20:56",
+            "delivered": "local outbox only"
+          },
+          "verified": true
+        }
+      ],
+      "note": "Direct payment option selected for duplicate charge."
+    },
+    {
+      "name": "05_ironhouse_gym.eml",
+      "state": "done",
+      "actions": [
+        {
+          "tool": "cancel_subscription",
+          "args": {
+            "subscription_id": "S-IRONHOUSE",
+            "contact": "members@ironhouse-gym.example",
+            "name": "IronHouse Gym",
+            "yearly_cost": 468.0
+          },
+          "ok": true,
+          "reason": "IronHouse Gym costs \u00a339.00 a month and you haven't used it for 97 days.",
+          "result": {
+            "id": "S-IRONHOUSE",
+            "vendor": "ironhouse",
+            "name": "IronHouse Gym",
+            "monthly_cost": 39.0,
+            "status": "cancelled",
+            "category": "fitness",
+            "last_used": "2026-08-24",
+            "started": "2026-01-03",
+            "cancelled_at": "2026-11-29"
+          },
+          "verified": true
+        }
+      ],
+      "note": "Canceling the unused gym subscription saves money and reduces clutter."
+    },
+    {
+      "name": "06_dentist_appointment.pdf",
+      "state": "done",
+      "actions": [
+        {
+          "tool": "send_email",
+          "args": {
+            "to": "reception@okafor-dental.example",
+            "template": "confirm_appointment",
+            "subject": "Confirming my appointment on 8 December"
+          },
+          "ok": true,
+          "reason": "Routine email to Dr. Okafor Dental reception.",
+          "result": {
+            "id": "M-4",
+            "to": "reception@okafor-dental.example",
+            "subject": "Confirming my appointment on 8 December",
+            "body": "Hello,\n\nI'm writing to confirm my appointment on Tuesday 8 December 2026 at 10:30. See you then.\n\nThank you,\nSam Rivers",
+            "template": "confirm_appointment",
+            "sent_at": "2026-11-29T14:20:59",
+            "delivered": "local outbox only"
+          },
+          "verified": true
+        },
+        {
+          "tool": "create_reminder_chain",
+          "args": {
+            "kind": "appointment",
+            "at": "2026-12-08T10:30",
+            "title": "Appointment: Reception team, Dr. Okafor Dental"
+          },
+          "ok": true,
+          "reason": "Reminders are always safe.",
+          "result": {
+            "events": [
+              {
+                "id": "E-8",
+                "title": "Reminder: Appointment: Reception team, Dr. Okafor Dental",
+                "start": "2026-12-01T18:00:00",
+                "end": "2026-12-01T18:15:00",
+                "notes": "7d before.",
+                "chain_id": null,
+                "created_at": "2026-11-29T14:20:59"
+              },
+              {
+                "id": "E-9",
+                "title": "Reminder: Appointment: Reception team, Dr. Okafor Dental",
+                "start": "2026-12-07T18:00:00",
+                "end": "2026-12-07T18:15:00",
+                "notes": "1d before.",
+                "chain_id": null,
+                "created_at": "2026-11-29T14:20:59"
+              },
+              {
+                "id": "E-10",
+                "title": "Reminder: Appointment: Reception team, Dr. Okafor Dental",
+                "start": "2026-12-08T08:30:00",
+                "end": "2026-12-08T08:45:00",
+                "notes": "2h before.",
+                "chain_id": null,
+                "created_at": "2026-11-29T14:20:59"
+              },
+              {
+                "id": "E-11",
+                "title": "Leave now: Appointment: Reception team, Dr. Okafor Dental",
+                "start": "2026-12-08T09:55:00",
+                "end": "2026-12-08T10:05:00",
+                "notes": "Time to go.",
+                "chain_id": null,
+                "created_at": "2026-11-29T14:20:59"
+              },
+              {
+                "id": "E-12",
+                "title": "Appointment: Reception team, Dr. Okafor Dental",
+                "start": "2026-12-08T10:30:00",
+                "end": "2026-12-08T11:00:00",
+                "notes": "Leave 35 minutes early (travel + getting ready).",
+                "chain_id": null,
+                "created_at": "2026-11-29T14:21:00"
+              }
+            ]
+          },
+          "verified": true
+        }
+      ],
+      "note": "Set reminders and confirm appointment directly since facts are verified."
+    },
+    {
+      "name": "11_library_notice.txt",
+      "state": "review",
+      "actions": [
+        {
+          "tool": "add_to_review",
+          "args": {
+            "title": "Check library notice",
+            "why": "A reminder from Kestlow Library about a book return.",
+            "first_step": "Read the letter from Kestlow Library.",
+            "minutes": 5,
+            "due": null
+          },
+          "ok": true,
+          "reason": "Asking the person is always allowed.",
+          "result": {
+            "id": "R-1",
+            "item": "11_library_notice.txt",
+            "title": "Check library notice",
+            "why": "A reminder from Kestlow Library about a book return.",
+            "first_step": "Read the letter from Kestlow Library.",
+            "minutes": 5,
+            "due": null
+          },
+          "verified": true
+        }
+      ],
+      "note": "Generic letter requires Sam's attention."
+    },
+    {
+      "name": "12_newsletter.eml",
+      "state": "done",
+      "actions": [],
+      "note": "Document is out of scope and requires no action."
+    }
+  ],
+  "reviews": [
+    {
+      "id": "R-1",
+      "item": "11_library_notice.txt",
+      "title": "Check library notice",
+      "why": "A reminder from Kestlow Library about a book return.",
+      "first_step": "Read the letter from Kestlow Library.",
+      "minutes": 5,
+      "due": null
+    }
+  ],
+  "ledger": [
+    {
+      "type": "subscription_cancelled",
+      "amount": 143.88,
+      "item": "04_flicknest_renewal.eml",
+      "basis": "FlickNest Standard would have cost \u00a3143.88 over the next year."
+    },
+    {
+      "type": "plan_switch_pending",
+      "amount": 110.0,
+      "item": "13_brightwave_renewal.html",
+      "pending": true,
+      "basis": "Saves about \u00a3110 a year once you approve."
+    },
+    {
+      "type": "subscription_cancelled",
+      "amount": 155.88,
+      "item": "finding:S-LEXA",
+      "basis": "Lexa Language would have cost \u00a3155.88 over the next year."
+    },
+    {
+      "type": "duplicate_charge_disputed",
+      "amount": 42.5,
+      "item": "03_statement.csv",
+      "basis": "Refund requested for a charge taken twice."
+    },
+    {
+      "type": "subscription_cancelled",
+      "amount": 468.0,
+      "item": "05_ironhouse_gym.eml",
+      "basis": "IronHouse Gym would have cost \u00a3468.00 over the next year."
+    }
+  ],
+  "llm_spend_usd": 0.0,
+  "run_dir": "C:\\Users\\HSPR\\Documents\\GitHub\\Agentware\\runs\\20261129-141741"
+}

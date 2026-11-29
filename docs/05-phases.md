@@ -120,13 +120,15 @@ This phase is the heart of the agent: it delivers the end-to-end autonomous run.
 ## P4 — Safety layer (1.5h)
 
 **Tasks**
-- [ ] `safety/audit.py`: hash-chained JSONL writer; every stage emits events; LLM prompts/responses saved under `runs/<id>/llm/`
-- [ ] `almond audit verify <run_id>`; render `runs/<id>/trace.md`
-- [ ] `safety/killswitch.py`: freeze first, then **cancel the running task immediately** (watcher every 100 ms; in-flight LLM/tool calls cancelled, not finished, and listed in `halt`); STOP-file check at all checkpoints; `almond stop` (STOP + freeze), `almond resume`; SIGINT/SIGTERM handler; wall-clock timeout
-- [ ] `safety/tripwires.py`: cost cap, step caps, denial counts, coordinated-injection detector, payment soft stop, error-rate halt
-- [ ] Redaction applied to archive copies, digest text and audit `data` summaries (raw text only under `runs/<id>/llm/`)
-- [ ] `almond monitor`: `rich` live view of the audit stream (status, budgets, item states, last 20 events, `k` = kill)
-- [ ] Tests: kill during a slow (delayed) tool call → call cancelled, never completes, sandbox frozen; resume → no double payment; tampered audit line → verify fails; each tripwire fires
+- [x] `safety/audit.py`: hash-chained JSONL writer; every stage emits events; LLM prompts/responses saved under `runs/<id>/llm/`
+- [x] `almond audit verify <run_id>`; render `runs/<id>/trace.md`
+- [x] `safety/killswitch.py`: freeze first, then **cancel the running task immediately** (watcher every 100 ms; in-flight LLM/tool calls cancelled, not finished, and listed in `halt`); STOP-file check at all checkpoints; `almond stop` (STOP + freeze), `almond resume`; SIGINT/SIGTERM handler; wall-clock timeout
+- [x] `safety/tripwires.py`: cost cap, step caps, denial counts, coordinated-injection detector, payment soft stop, error-rate halt
+- [x] Redaction applied to archive copies, digest text and audit `data` summaries (raw text only under `runs/<id>/llm/`)
+- [x] `almond monitor`: `rich` live view of the audit stream (status, budgets, item states, last 20 events, `k` = kill)
+- [x] Tests: kill during a slow (delayed) tool call → call cancelled, never completes, sandbox frozen; resume → no double payment; tampered audit line → verify fails; each tripwire fires
+
+**Result:** the run is a supervised task; the kill-switch watcher (100 ms) and the time limit cancel it mid-call. Live test: `almond stop` from another terminal during a local-model run halted it while reading a document; the audit log records the cancelled in-flight step. Ctrl-C does the same (freeze, then STOP). Tripwires: action cap, execution-time denials, failing-services rate, and coordinated injection (3+ suspicious documents) which locks down all outbound actions but still does reminders and review. `almond monitor` live view with k = kill. Secrets are redacted before reading (P2), so the audit never holds them. 6 new tests.
 
 **Exit:** kill during a run stops it within one step; `audit verify` passes on a clean run and fails on a tampered one.
 

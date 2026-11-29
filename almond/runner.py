@@ -7,7 +7,9 @@ condition trips.
 
 from __future__ import annotations
 
+import asyncio
 import json
+import os
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime
 from pathlib import Path
@@ -24,6 +26,7 @@ from almond.llm.base import BudgetExceeded, GuardedLLM
 from almond.paths import Paths, resource, today as today_fn
 from almond.policy import Policy
 from almond.reconcile import DocItem, reconcile
+from almond.safety import killswitch
 from almond.safety.audit import AuditLog
 from almond.tools.actions import Sandbox, ToolFailed, file_document
 
@@ -85,7 +88,21 @@ async def run_once(paths: Paths, settings: Settings, *, llm: Optional[GuardedLLM
     halted: Optional[str] = None
     files: list[Path] = []
     filed = 0
-    try:
+    inflight = actor.inflight  # what the agent is doing right now (for the halt record)
+    limits = policy_cfg.get("run") or {}
+
+    def tripwires() -> None:
+        """Automatic stops: the agent behaving oddly is a reason to stop, not to push on."""
+        if actor.executed > int(limits.get("max_steps_per_run", 60)):
+            raise Halted(f"tripwire: more than {limits.get('max_steps_per_run', 60)} actions in one run")
+        if actor.exec_denials >= int(limits.get("max_policy_denials_per_run", 5)):
+            raise Halted("tripwire: the policy refused too many actions at execution time")
+        attempted = actor.tool_failures + actor.executed
+        if attempted >= 4 and actor.tool_failures / attempted > 0.5:
+            raise Halted("tripwire: most actions are failing, so something is wrong with the services")
+
+    async def work() -> None:
+        nonlocal files, filed
         kill_check()
         status = await sandbox.health()
         if status.get("frozen"):
@@ -96,9 +113,10 @@ async def run_once(paths: Paths, settings: Settings, *, llm: Optional[GuardedLLM
         # 1. Ingest + read, one document at a time, each isolated.
         doc_items: list[DocItem] = []
         prepared: dict[str, Any] = {}
-        work: list[WorkItem] = []
+        work_items: list[WorkItem] = []
         for f in files:
             kill_check()
+            inflight["step"] = f"reading {f.name}"
             try:
                 doc = prepare(f)
             except UnreadableDocument as e:
@@ -116,7 +134,16 @@ async def run_once(paths: Paths, settings: Settings, *, llm: Optional[GuardedLLM
             prepared[f.name] = (f, ex)
             doc_items.append(DocItem(f.name, ex.record, set(ex.flags), doc.csv_rows))
 
+        # Tripwire: several documents trying to steer money or messages at once looks like a coordinated
+        # attack. Lock down outbound actions for the rest of the run (reminders and review still happen).
+        suspicious = [d.name for d in doc_items if d.flags & {"injection_suspected", "secret_request", "exfiltration_request"}]
+        if len(suspicious) >= 3:
+            policy.lockdown = True
+            audit.emit("tripwire", reason="coordinated_injection", items=suspicious,
+                       effect="outbound actions locked for this run")
+
         # 2. Reconcile against the sandbox's own records.
+        inflight["step"] = "reconciling"
         world = await sandbox.world()
         findings = reconcile(doc_items, world, contacts, today,
                              unused_after_days=(policy_cfg.get("cancellations") or {}).get("unused_after_days", 60))
@@ -124,22 +151,26 @@ async def run_once(paths: Paths, settings: Settings, *, llm: Optional[GuardedLLM
             audit.emit("finding", fnd.item, kind=fnd.kind, summary=fnd.summary, data=fnd.data)
         for d in doc_items:
             _, ex = prepared[d.name]
-            work.append(WorkItem(d.name, d.record, d.flags, [x for x in findings if x.item == d.name],
-                                 review_reason=ex.review_reason))
+            work_items.append(WorkItem(d.name, d.record, d.flags, [x for x in findings if x.item == d.name],
+                                       review_reason=ex.review_reason))
         for fnd in [x for x in findings if x.item is None]:
-            work.append(WorkItem(f"finding:{fnd.data.get('subscription_id') or fnd.kind}", None, set(), [fnd], source="finding"))
+            work_items.append(WorkItem(f"finding:{fnd.data.get('subscription_id') or fnd.kind}", None, set(), [fnd],
+                                       source="finding"))
 
         def urgency(w: WorkItem) -> str:
             r = w.record
             return (r.due_date or r.deadline_date or r.renewal_date or "9999") if r else "9998"
 
         # 3. Act, most urgent first.
-        for w in sorted(work, key=urgency):
+        for w in sorted(work_items, key=urgency):
             kill_check()
+            tripwires()
             world = await sandbox.world()
             results.append(await actor.handle(w, world))
+        tripwires()
 
         # 4. File every document that was read.
+        inflight["step"] = "filing"
         for name, (f, ex) in prepared.items():
             category = ex.record.doc_type if ex.record else "unread"
             try:
@@ -148,15 +179,40 @@ async def run_once(paths: Paths, settings: Settings, *, llm: Optional[GuardedLLM
                 audit.emit("filed", name, to=str(dest.relative_to(paths.home)))
             except (ToolFailed, OSError) as e:
                 audit.emit("file_failed", name, error=str(e))
-    except Halted as e:
-        halted = str(e)
-        audit.emit("halt", reason=halted)
-    except BudgetExceeded as e:
-        halted = f"the LLM spend cap was reached ({e})"
-        audit.emit("halt", reason=halted)
-    except ToolFailed as e:
-        halted = f"the sandbox stopped responding ({e})"
-        audit.emit("halt", reason=halted)
+        inflight["step"] = "done"
+
+    # Supervise: the work runs as a task; the kill-switch watcher and the time limit can cancel it mid-call.
+    max_s = float(os.environ.get("ALMOND_MAX_RUN_SECONDS") or limits.get("max_wall_clock_seconds", 600))
+    work_task = asyncio.create_task(work())
+    watch_task = asyncio.create_task(killswitch.watch(paths))
+    done, _ = await asyncio.wait({work_task, watch_task}, timeout=max_s, return_when=asyncio.FIRST_COMPLETED)
+    if work_task in done:
+        watch_task.cancel()
+        exc = work_task.exception()
+        if isinstance(exc, Halted):
+            halted = str(exc)
+        elif isinstance(exc, BudgetExceeded):
+            halted = f"the LLM spend cap was reached ({exc})"
+        elif isinstance(exc, ToolFailed):
+            halted = f"the sandbox stopped responding ({exc})"
+        elif exc is not None:
+            halted = f"an unexpected error stopped the run ({type(exc).__name__}: {exc})"
+        if halted:
+            audit.emit("halt", reason=halted, during=inflight.get("step"))
+    else:
+        cancelled_step = inflight.get("step")
+        work_task.cancel()
+        try:
+            await work_task
+        except (asyncio.CancelledError, Exception):  # noqa: BLE001 - we're stopping on purpose
+            pass
+        if watch_task in done:
+            halted = f"the kill switch was pressed ({watch_task.result()})"
+        else:
+            watch_task.cancel()
+            halted = f"the run hit its {max_s:.0f}-second time limit"
+        audit.emit("halt", reason=halted, cancelled_in_flight=cancelled_step,
+                   note="the in-flight step was cancelled, not finished")
 
     try:
         approvals = await sandbox.approvals()
