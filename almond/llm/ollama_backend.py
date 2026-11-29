@@ -50,7 +50,9 @@ class OllamaBackend:
     def __init__(self, model: str, base_url: Optional[str] = None, num_ctx: Optional[int] = None,
                  timeout_s: float = 600.0):
         self.model = model
-        url = (base_url or os.environ.get("OLLAMA_HOST") or DEFAULT_URL).rstrip("/")
+        from almond.doctor import ollama_url
+
+        url = ollama_url(base_url, os.environ.get("OLLAMA_HOST"))
         if not url.startswith("http"):
             url = "http://" + url
         self.base_url = url.removesuffix("/v1")

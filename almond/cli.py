@@ -69,6 +69,7 @@ def _trace_printer():
     from rich.console import Console
 
     console = Console(highlight=False)
+    labels: dict[str, dict[str, str]] = {}
     icons = {"pay_bill": "£", "stage_for_approval": "?", "cancel_subscription": "x", "send_email": "@",
              "create_reminder_chain": "⏰", "add_to_review": "→"}
 
@@ -86,8 +87,14 @@ def _trace_printer():
             console.print(f"  read  {item:32} {rec.get('doc_type', '?'):22} [dim]{flags}[/]")
         elif t == "finding":
             console.print(f"  [cyan]found[/] {d['summary']}")
+        elif t == "options":
+            labels[item] = {o["id"]: o["label"] for o in d["options"]}
         elif t == "plan":
-            console.print(f"  [bold]plan[/]  {item}: {d.get('note', '')}")
+            # What was chosen, in code's words (the option labels). The model's own note stays in the audit log.
+            picked = [labels.get(item, {}).get(i, i) for i in d.get("chosen", [])]
+            console.print(f"  [bold]plan[/]  {item}: {'; '.join(picked) or 'nothing to do'}")
+        elif t == "plan_amended":
+            console.print(f"  [bold]plan[/]  {item}: + {labels.get(item, {}).get(d['added'], d['added'])} [dim](rule: {d['reason']})[/]")
         elif t == "policy_decision" and not d["allow"]:
             console.print(f"    [yellow]blocked[/] {d['tool']}: {d['reason']}")
         elif t == "tool_result":
@@ -174,6 +181,32 @@ def _start_sandbox_if_needed(url: str):
 
 
 @app.command()
+def doctor() -> None:
+    """Check this machine is ready (Python, model server, model, sandbox port) and say what to fix."""
+    from almond.config import Settings
+    from almond.doctor import run_checks
+    from almond.paths import Paths
+
+    try:
+        settings = Settings.load()
+    except ValueError as exc:
+        typer.secho(f"✗ Settings: {exc}", fg=typer.colors.RED)
+        raise typer.Exit(code=1)
+    typer.echo(f"Backend: {settings.llm} · model {settings.model}\n")
+    marks = {"ok": ("✓", typer.colors.GREEN), "warn": ("!", typer.colors.YELLOW), "fail": ("✗", typer.colors.RED)}
+    results = run_checks(settings, Paths.from_env())
+    for status, title, detail in results:
+        mark, colour = marks[status]
+        typer.secho(f"{mark} {title}: ", fg=colour, nl=False)
+        typer.echo(detail)
+    failed = [r for r in results if r[0] == "fail"]
+    typer.echo("\n" + ("Fix the ✗ items above, then run `almond doctor` again." if failed
+                       else "Ready. Next: `almond demo` (or `almond demo --quick` on a slow machine)."))
+    if failed:
+        raise typer.Exit(code=1)
+
+
+@app.command()
 def watch(
     every: str = typer.Option("5s", help="How often to look in the inbox, e.g. 5s, 1m."),
     max_runs: int = typer.Option(0, help="Stop after this many runs (0 = keep watching).", hidden=True),
@@ -224,6 +257,7 @@ def watch(
 @app.command()
 def demo(
     keep_serving: bool = typer.Option(False, "--keep-serving", help="Keep the sandbox running afterwards (to approve)."),
+    quick: bool = typer.Option(False, "--quick", help="A 6-document pile for slow (CPU-only) machines."),
 ) -> None:
     """Start the sandbox, reset it with the demo doom pile, run Almond unattended, and show the Today card."""
     import time
@@ -233,8 +267,8 @@ def demo(
     from sandbox.fixtures import reset_all
 
     settings, paths = Settings.load(), Paths.from_env()
-    reset_all(paths, today())
-    typer.echo(f"Sandbox reset with the demo doom pile ({sum(1 for _ in paths.inbox.iterdir())} documents).")
+    reset_all(paths, today(), quick=quick)
+    typer.echo(f"Sandbox reset with the {'quick' if quick else 'demo'} doom pile ({sum(1 for _ in paths.inbox.iterdir())} documents).")
     server = _start_sandbox_if_needed(settings.sandbox_url)
     try:
         _execute_run(None, None)
