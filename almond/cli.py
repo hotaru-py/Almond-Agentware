@@ -64,6 +64,19 @@ def _utf8_output() -> None:
 # --- core run commands -------------------------------------------------------
 
 
+def _approval_result(r: Optional[dict]) -> str:
+    """One readable sentence for what an approval did (the full record is in the audit log)."""
+    if not r:
+        return ""
+    if "amount" in r:
+        to = f" to {r['payee_name']}" if r.get("payee_name") else ""
+        return (f" Paid £{float(r['amount']):.2f}{to} (ref {r.get('reference') or 'n/a'}), payment {r.get('id')}, "
+                f"{r.get('status', 'done')}.")
+    if "to" in r:
+        return f" {str(r.get('vendor', '')).title()} plan switched from {r.get('from')} to {r['to']}."
+    return ""
+
+
 def _trace_printer():
     """Live one-line-per-step trace of what the agent sees, decides and does."""
     from rich.console import Console
@@ -438,8 +451,7 @@ def approve(
                 raise typer.Exit(code=1)
             done = record_decision(paths, a, decision=a["status"],
                                    policy={"rule": decision.rule, "reason": decision.reason} if decision else None)
-            typer.secho(f"{a['id']} {a['status']}." + (f" Result: {a.get('result')}" if a.get("result") else ""),
-                        fg=typer.colors.GREEN)
+            typer.secho(f"{a['id']} {a['status']}." + _approval_result(a.get("result")), fg=typer.colors.GREEN)
             if done["ledger"]:
                 typer.echo(f"Ledger: £{done['ledger']['avoided']:.2f} avoided, £{done['ledger']['pending']:.2f} still waiting.")
             if done["audit"]:

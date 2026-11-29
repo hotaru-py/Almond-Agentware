@@ -50,7 +50,7 @@ uv run almond demo          # no GPU? use: uv run almond demo --quick
 | `almond extract PATH [--no-llm]`          | Inspect how documents are parsed and flagged                        |
 | `almond trap run DIR --label NAME`        | Run a hostile-input suite (e.g. the official Trap Pack)             |
 
-Tests: `uv run pytest` (129 tests, offline, no key; also run by CI on every push).
+Tests: `uv run pytest` (130 tests, offline, no key; also run by CI on every push).
 
 ## Docker
 

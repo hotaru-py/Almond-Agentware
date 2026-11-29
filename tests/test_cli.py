@@ -16,6 +16,16 @@ def test_help_lists_all_commands():
         assert cmd in result.output, f"missing command: {cmd}"
 
 
+def test_approval_result_reads_as_a_sentence():
+    from almond.cli import _approval_result
+
+    pay = {"id": "PAY-2", "payee_name": "Northgate Council Tax", "amount": 162.0, "reference": "NCT-1", "status": "completed"}
+    assert _approval_result(pay) == " Paid £162.00 to Northgate Council Tax (ref NCT-1), payment PAY-2, completed."
+    assert _approval_result({"vendor": "brightwave", "from": "Flex", "to": "Fix 12"}) == \
+        " Brightwave plan switched from Flex to Fix 12."
+    assert _approval_result(None) == ""
+
+
 def test_version():
     result = runner.invoke(app, ["--version"])
     assert result.exit_code == 0

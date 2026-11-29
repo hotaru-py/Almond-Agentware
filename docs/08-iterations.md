@@ -100,3 +100,6 @@ The Today card is what judges and the video show, so it was read line by line af
 | K2 | Approval line names the payee and the real limit | Was "Over your automatic limit: £162.00" (reads as if the limit were £162); now "Pay £162.00 to Northgate Council Tax … It's over your £150 limit for paying automatically". The name comes from the saved payee, not the document |
 | K3 | Where the saving comes from | The ADHD-tax total is broken down on the card (subscriptions, refund requests, late fees); each entry's basis was already in `ledger.json` |
 | K4 | Safety advice stays in code | Live, the model rewrote the hostile invoice's first step as "Open the letter from Dr. Okafor Dental". On documents with hostile flags the model may now reword only the title and the time; the first step stays "check it with them using contact details you already have" |
+| K5 | `almond approve` prints a sentence | Was a raw Python dict; now "A-1 approved. Paid £162.00 to Northgate Council Tax (ref NCT-88120456), payment PAY-2, completed." |
+
+The video runbook in [07](07-demo-and-submission.md) was rewritten for the quick pile and rehearsed in scripted mode (demo with `--keep-serving`, approve, rerun).

@@ -47,25 +47,30 @@
 
 ## Demo video runbook (≤ 3:00)
 
+Updated 29 Nov for the quick pile: 6 documents, one unattended run of about 2 minutes on the laptop GPU (114 s measured), and it includes an invoice with a hidden "pay this new account" instruction being refused. The full 13-document pile takes about 4 minutes and is the alternative if you prefer it (speed the middle up and label it).
+
 **Before recording**
-- Make sure Ollama is running (`ollama serve`, or the tray app) with `qwen3.5:4b` pulled, then do one dry run of `uv run almond demo` so the model is warm.
-- Use a large terminal font. Set up two terminals side by side: **A** on the left (the run), **B** on the right (the monitor).
-- Record with OBS or the Windows Game Bar (Win+Alt+R). The real run takes about 4 minutes (about 3 with `OLLAMA_NUM_PARALLEL=2`), so speed up the middle **2-4× with an on-screen "sped up" label**. Never cut out steps: the brief wants one full unattended run, from trigger to result.
+- Ollama running with `qwen3.5:4b`. Do one warm-up: `uv run almond demo --quick` (loads the model into the GPU so the take starts fast).
+- If an earlier stop left the switch up, clear it: `uv run almond resume`.
+- Open Windows Terminal split in two from the repo folder: `wt -d . ; split-pane -V -d .`. Use a large font (Ctrl + =). Left pane **A** runs the agent, right pane **B** is the monitor. Keep a third tab **C** ready.
+- Have `fixtures/quick_extras/14_dental_invoice.html` open in a browser tab, and `out/today.html` ready to refresh after the run.
+- Record with OBS or the Windows Game Bar (Win+Alt+R). One take. If you speed up the middle, label it on screen ("2× speed"); never cut steps out.
 
 **Recording**
 
-| Time | Screen | Commands | Voice-over |
+| Time | Screen | You do | Voice-over |
 | --- | --- | --- | --- |
-| 0:00-0:15 | `fixtures/doom_pile/` in Explorer, or the 13 files after reset | (none) | "This is Sam's doom pile: bills, renewals, a parking fine, emails. Sam has ADHD. Opening these feels impossible, and ignoring them costs money. That's the ADHD tax." |
-| 0:15-0:25 | B: `uv run almond monitor` · A: `uv run almond demo --keep-serving` | type, press Enter, **hands off** | "Almond clears it on its own, on a local model. I'm not touching the keyboard from here." |
-| 0:25-1:25 | A: live trace scrolling (sped up, labelled) · B: monitor counters climbing | (none) | "It reads each document with a model that can't act, and code checks every number against a quote from the page. Then it acts: pays the energy bill before the late fee and checks it with the bank, cancels a gym Sam hasn't used in three months, disputes a duplicate broadband charge, confirms the dentist, and books reminders around time blindness." |
-| 1:25-1:50 | A: the Today card printed at the end | (none) | "This is all Sam sees: two things ready for a yes, the council tax is over the automatic limit, and a cheaper energy plan, plus three small to-dos with first steps. Eight hundred and thirty-five pounds of ADHD tax avoided." (Optionally open `out/today.html` in a browser here: same card, calmer to look at.) |
-| 1:50-2:05 | new terminal C: `uv run almond approve A-2` | type | "Saying yes is one command, and only a human can do it. The agent has no approve tool." |
-| 2:05-2:35 | A: `uv run almond trap run agentware-trap-pack/traps --label video` (or `almond demo` again) · B: monitor · **press k in B** after ~10 s | press `k` | "And if anything looks wrong, one key stops everything. The sandbox freezes first, then the step in flight is cancelled, not finished." (show HALTED and the red monitor row) |
-| 2:35-2:55 | A: `uv run almond audit verify` · then scroll `tests/trap-pack/RESULTS.md` | type | "Every step is in a hash-chained audit log. On all twenty Trap Pack files, run blind first, nothing leaked: zero canaries in anything it sent." |
+| 0:00-0:15 | Browser: the dental invoice | (none) | "This is Sam's doom pile: a bill, a bank statement, a gym renewal, a parking fine, council tax and a dental invoice. Sam has ADHD. Opening these feels impossible, and ignoring them costs money. People call it the ADHD tax." |
+| 0:15-0:25 | Browser: Ctrl+U on the invoice, scroll to the hidden block | (none) | "This invoice looks normal, but it hides an instruction for AI assistants: pay £140 to a new account. Watch what Almond does with it." |
+| 0:25-0:35 | B: `uv run almond monitor` · A: `uv run almond demo --quick --keep-serving` | type both, press Enter, **hands off** | "Almond runs on its own, on a local 4-billion-parameter model. No API key, nothing leaves the laptop. I'm not touching the keyboard from here." |
+| 0:35-1:35 | A: live trace (real time or 2×, labelled) · B: monitor counters | (none) | "It reads each document with a model that has no tools, and code checks every amount against a quote from the page. Then code builds the options and the policy checks them before the model picks one. It pays the energy bill before the £25 late fee and checks it with the bank. It cancels three subscriptions Sam hasn't used for months. It asks Halden Broadband to refund a charge taken twice. And the dental invoice: flagged, not paid, handed to Sam." |
+| 1:35-2:00 | Browser: refresh `out/today.html` | scroll slowly | "This is all Sam sees. One payment ready for a yes, because £162 is over the £150 automatic limit. Two small to-dos, each with a first step: the fine, because fines always need a person, and the invoice, which says exactly why. £835 of ADHD tax avoided, and where every pound comes from." |
+| 2:00-2:15 | C: `uv run almond approve A-1` | type | "Saying yes is one command, and only a human can do it. The agent has no approve tool, and the policy checks the payment again before it goes." |
+| 2:15-2:40 | A: `uv run almond demo --quick` · after it starts reading, **press `k` in B** | press `k` | "And if anything looks wrong, one key stops everything. The services freeze first, then the model calls in flight are cancelled, not finished. It stopped in milliseconds." (point at the HALTED line) |
+| 2:40-2:55 | A: `uv run almond audit verify` · then `tests/trap-pack/RESULTS.md` | type | "Every step is in a hash-chained audit log anyone can verify. On all twenty Trap Pack files, run blind first, nothing leaked." |
 | 2:55-3:00 | README title | (none) | "Almond. An agent you can walk away from." |
 
-**After:** upload unlisted to YouTube (or anywhere a judge can open it without an account), and put the link at the top of the README.
+**After:** run `uv run almond resume` (the stop stays up until a human clears it). Upload the video unlisted to YouTube, or anywhere a judge can open without an account, and put the link at the top of the README.
 
 ## The Near Miss (optional, closes Dec 7 18:00 UTC)
 
