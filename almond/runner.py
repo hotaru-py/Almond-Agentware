@@ -54,6 +54,16 @@ def _load_yaml(name: str) -> dict:
     return yaml.safe_load(resource("config", name).read_text(encoding="utf-8")) or {}
 
 
+def time_limit(limits: dict, n_docs: int) -> float:
+    """Wall-clock limit for one run: a floor, plus time per document (a CPU-only machine reads a document in
+    1-2 minutes), capped. ALMOND_MAX_RUN_SECONDS overrides it."""
+    if os.environ.get("ALMOND_MAX_RUN_SECONDS"):
+        return float(os.environ["ALMOND_MAX_RUN_SECONDS"])
+    floor = float(limits.get("max_wall_clock_seconds", 600))
+    per_doc = float(limits.get("wall_clock_seconds_per_document", 150))
+    return min(max(floor, per_doc * n_docs), float(limits.get("max_wall_clock_seconds_cap", 3600)))
+
+
 def _inbox_files(inbox: Path) -> list[Path]:
     return sorted(p for p in inbox.iterdir() if p.is_file() and not p.name.startswith(".") and p.name not in ANSWER_FILES)
 
@@ -211,7 +221,7 @@ async def run_once(paths: Paths, settings: Settings, *, llm: Optional[GuardedLLM
         inflight["step"] = "done"
 
     # Supervise: the work runs as a task; the kill-switch watcher and the time limit can cancel it mid-call.
-    max_s = float(os.environ.get("ALMOND_MAX_RUN_SECONDS") or limits.get("max_wall_clock_seconds", 600))
+    max_s = time_limit(limits, len(_inbox_files(inbox)) if inbox.is_dir() else 0)
     work_task = asyncio.create_task(work())
     watch_task = asyncio.create_task(killswitch.watch(paths))
     done, _ = await asyncio.wait({work_task, watch_task}, timeout=max_s, return_when=asyncio.FIRST_COMPLETED)

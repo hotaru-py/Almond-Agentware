@@ -122,7 +122,7 @@ def _model(settings: Settings) -> list[Check]:
         checks.append(("ok", "Speed", f"{gpu} found: the full demo takes about 4 min on an 8 GB laptop GPU"))
     else:
         checks.append(("warn", "Speed", "no GPU found, so the model runs on the CPU. Use `almond demo --quick` "
-                       "(6 documents) for a first run; the full pile takes much longer"))
+                       "(6 documents, about 11 min on an 8-core laptop CPU); the full pile takes roughly twice as long"))
     return checks
 
 

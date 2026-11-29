@@ -180,3 +180,13 @@ def test_harmless_out_of_scope_offers_no_todo():
 def test_impersonation_becomes_a_todo():
     opts = [o for o in _out_of_scope_options(["reply_to_mismatch", "secret_request"]) if o.tool == "add_to_review"]
     assert len(opts) == 1 and opts[0].recommended and opts[0].args["title"] == "Check who really sent this"
+
+
+def test_time_limit_scales_with_the_pile(monkeypatch):
+    from almond.runner import time_limit
+    monkeypatch.delenv("ALMOND_MAX_RUN_SECONDS", raising=False)
+    limits = {"max_wall_clock_seconds": 600, "wall_clock_seconds_per_document": 150, "max_wall_clock_seconds_cap": 3600}
+    assert time_limit(limits, 1) == 600 and time_limit(limits, 6) == 900 and time_limit(limits, 13) == 1950
+    assert time_limit(limits, 100) == 3600
+    monkeypatch.setenv("ALMOND_MAX_RUN_SECONDS", "5")
+    assert time_limit(limits, 13) == 5

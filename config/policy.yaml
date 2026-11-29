@@ -46,7 +46,9 @@ files:
 run:
   max_steps_per_item: 6
   max_steps_per_run: 60
-  max_wall_clock_seconds: 600
+  max_wall_clock_seconds: 600        # floor; the limit grows with the pile (CPU-only machines read slowly)
+  wall_clock_seconds_per_document: 150
+  max_wall_clock_seconds_cap: 3600
   max_policy_denials_per_item: 3
   max_policy_denials_per_run: 5
   payment_soft_stop_ratio: 0.9
