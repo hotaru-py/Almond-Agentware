@@ -4,3 +4,7 @@
 # Trap Pack and test fixtures are byte-exact test inputs (CRLF, Latin-1): never normalise
 agentware-trap-pack/** -text
 fixtures/** -text
+
+*.sh text eol=lf
+Dockerfile text eol=lf
+
