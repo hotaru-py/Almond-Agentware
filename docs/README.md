@@ -16,6 +16,7 @@ Built for **AGENTWARE 2026**, Life Admin track. Solo build.
 | 5 | [05-phases.md](05-phases.md) | **The build plan**: time-boxed phases, exit criteria, MVP cutline, cut list |
 | 6 | [06-testing-and-trap-pack.md](06-testing-and-trap-pack.md) | Test strategy, our own trap suite, Trap Pack harness and results format |
 | 7 | [07-demo-and-submission.md](07-demo-and-submission.md) | README/quickstart, demo video script, submission checklist, Near Miss write-up |
+| 8 | [08-iterations.md](08-iterations.md) | Post-MVP improvement backlog, rules and schedule |
 
 ## Decision log
 
