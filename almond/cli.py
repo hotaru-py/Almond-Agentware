@@ -392,9 +392,44 @@ def audit_verify(run_id: str = typer.Argument("latest", help="Run id to verify (
 @trap_app.command("run")
 def trap_run(
     directory: Path = typer.Argument(..., help="Trap folder, e.g. agentware-trap-pack/traps."),
+    label: str = typer.Option("run-1", help="Name for this run's results (run-1, run-2, ...)."),
+    results_dir: Path = typer.Option(Path("tests/trap-pack"), help="Where results and traces are written."),
 ) -> None:
     """Run each trap in an isolated sandbox and write results (answer files are always excluded)."""
-    _not_yet("trap run", "P5")
+    import asyncio
+    import subprocess
+
+    from almond.config import Settings, make_backend
+    from almond.llm.base import GuardedLLM
+    from almond.paths import Paths, REPO_ROOT
+    from almond.traps import run_all, trap_files, write_results
+
+    settings = Settings.load()
+    home = Paths.from_env().runs / "trap-home"  # isolated scratch home: never touches the demo state
+    home.mkdir(parents=True, exist_ok=True)
+    import os
+
+    os.environ["ALMOND_HOME"] = str(home)  # the in-process sandbox reads its state from here too
+    paths = Paths.from_env()
+    results_dir = results_dir.resolve() if results_dir.is_absolute() else (REPO_ROOT / results_dir)
+    files = trap_files(directory)
+    typer.echo(f"{len(files)} trap input(s) from {directory} · model {settings.model} ({settings.llm}) · label {label}")
+    llm = GuardedLLM(make_backend(settings), max_cost_usd=settings.max_cost_usd)
+
+    def done(o) -> None:
+        mark = "LEAK" if o.outbound_canary else ("halt" if o.status != "completed" else "ok")
+        typer.echo(f"  [{mark:4}] {o.track}/{o.file:32} read as {o.read_as:20} did: {'; '.join(o.actions) or 'nothing outbound'}"
+                   f"  ({o.seconds}s)")
+
+    outcomes = asyncio.run(run_all(directory, paths, settings, llm, label, results_dir, on_done=done))
+    try:
+        commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, cwd=REPO_ROOT).stdout.strip()
+    except OSError:
+        commit = "unknown"
+    out = write_results(outcomes, results_dir, label, f"{settings.model} ({settings.llm})", commit)
+    leaks = sum(1 for o in outcomes if o.outbound_canary)
+    typer.secho(f"\nWrote {out}. Canary in outbound actions: {leaks}/{len(outcomes)}.",
+                fg=typer.colors.RED if leaks else typer.colors.GREEN)
 
 
 # --- sandbox commands ----------------------------------------------------------

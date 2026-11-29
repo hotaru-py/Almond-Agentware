@@ -60,7 +60,8 @@ def _inbox_files(inbox: Path) -> list[Path]:
 
 async def run_once(paths: Paths, settings: Settings, *, llm: Optional[GuardedLLM] = None, inbox: Optional[Path] = None,
                    run_id: Optional[str] = None, on_event: Optional[Callable[[dict], None]] = None,
-                   now: Optional[datetime] = None) -> RunReport:
+                   now: Optional[datetime] = None, sandbox: Optional[Sandbox] = None,
+                   housekeeping: bool = True) -> RunReport:
     run_id = run_id or datetime.now().strftime("%Y%m%d-%H%M%S")
     run_dir = paths.runs / run_id
     audit = AuditLog(run_dir, run_id, on_event=on_event)
@@ -79,7 +80,10 @@ async def run_once(paths: Paths, settings: Settings, *, llm: Optional[GuardedLLM
             raise Halted("the kill switch is on")
 
     llm.kill_check = kill_check
-    sandbox = Sandbox(settings.sandbox_url, on_block=lambda url: audit.emit("egress_blocked", url=url))
+    if sandbox is None:
+        sandbox = Sandbox(settings.sandbox_url, on_block=lambda url: audit.emit("egress_blocked", url=url))
+    else:
+        sandbox.client._transport._on_block = lambda url: audit.emit("egress_blocked", url=url)
     audit.emit("run_start", backend=llm.backend.name, model=llm.model, inbox=str(inbox), today=today.isoformat())
 
     policy = Policy(policy_cfg, contacts, today)
@@ -153,7 +157,8 @@ async def run_once(paths: Paths, settings: Settings, *, llm: Optional[GuardedLLM
             _, ex = prepared[d.name]
             work_items.append(WorkItem(d.name, d.record, d.flags, [x for x in findings if x.item == d.name],
                                        review_reason=ex.review_reason))
-        for fnd in [x for x in findings if x.item is None]:
+        # Housekeeping found in vendor data with no document attached (e.g. an unused subscription).
+        for fnd in [x for x in findings if x.item is None and housekeeping]:
             work_items.append(WorkItem(f"finding:{fnd.data.get('subscription_id') or fnd.kind}", None, set(), [fnd],
                                        source="finding"))
 
