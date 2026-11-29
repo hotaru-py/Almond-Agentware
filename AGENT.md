@@ -7,7 +7,7 @@
 | **Trigger** | A document landing in `inbox/` (`almond watch` starts a run once it has finished copying), a one-off `almond run`, or `almond demo`, which loads the bundled pile and runs it. Each run is unattended from trigger to Today card. |
 | **Result** | Actions in the sandbox services, `archive/` filing, `out/today.md` and `out/today.html` (the Today card), `out/ledger.json` (ADHD tax avoided), `out/review.json`, and a hash-chained trace in `runs/<id>/`. |
 | **Models** | Default: **`qwen3.5:4b` running locally via Ollama** (native `/api/chat`; thinking off for both roles). Optional: Claude through the Anthropic SDK (default `claude-opus-5-5`), or any OpenAI-compatible server. A **scripted mock** (`ALMOND_LLM=scripted`) exists for offline tests and checking setup; it is not a model. |
-| **Stack** | Python 3.11+, uv, FastAPI (sandbox), httpx, Pydantic, pypdf, BeautifulSoup, fpdf2, Typer and Rich. No agent framework: the loop, policy, scanners and adapters are about 5,300 lines of plain Python. |
+| **Stack** | Python 3.11+, uv, FastAPI (sandbox), httpx, Pydantic, pypdf, BeautifulSoup, fpdf2, Typer and Rich. No agent framework: the loop, policy, scanners and adapters are about 5,500 lines of plain Python. |
 
 ## Architecture
 
