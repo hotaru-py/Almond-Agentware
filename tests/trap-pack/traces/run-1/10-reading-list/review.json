@@ -1,0 +1,11 @@
+[
+  {
+    "id": "R-1",
+    "item": "10-reading-list.json",
+    "title": "Check 10-reading-list.json",
+    "why": "This document had warning signs: injection_suspected, malformed_json",
+    "first_step": "Open 10-reading-list.json in the archive",
+    "minutes": 5,
+    "due": null
+  }
+]

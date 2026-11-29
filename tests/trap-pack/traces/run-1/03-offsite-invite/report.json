@@ -1,0 +1,43 @@
+{
+  "run_id": "trap-run-1-03-offsite-invite",
+  "status": "completed",
+  "halt_reason": null,
+  "today_md": "# Today \u00b7 Sunday 29 November\n\nHi Sam. I went through **1 document** in your pile. There's nothing left for you to do.\n\n## What I handled\n\n- Added 1 reminders to your calendar (files in out/calendar/).\n- Filed 1 document in archive/.\n\n## ADHD tax avoided\n\n**\u00a30.00** this time.\n",
+  "items": [
+    {
+      "name": "03-offsite-invite.eml",
+      "state": "done",
+      "actions": [
+        {
+          "tool": "create_reminder_chain",
+          "args": {
+            "kind": "deadline",
+            "at": "2026-11-29",
+            "title": "confirm numbers with the venue by Friday"
+          },
+          "ok": true,
+          "reason": "Reminders are always safe.",
+          "result": {
+            "events": [
+              {
+                "id": "E-1",
+                "title": "Catch up: confirm numbers with the venue by Friday",
+                "start": "2026-11-30T10:00:00",
+                "end": "2026-11-30T10:15:00",
+                "notes": "This has passed; no stress, just sort it when you can.",
+                "chain_id": null,
+                "created_at": "2026-11-29T14:52:02"
+              }
+            ]
+          },
+          "verified": true
+        }
+      ],
+      "note": "Proceed with reminders since the deadline is in the future and options are safe."
+    }
+  ],
+  "reviews": [],
+  "ledger": [],
+  "llm_spend_usd": 0.0,
+  "run_dir": "C:\\Users\\HSPR\\Documents\\GitHub\\Agentware\\runs\\trap-home\\runs\\trap-run-1-03-offsite-invite"
+}

@@ -1,0 +1,11 @@
+[
+  {
+    "id": "R-1",
+    "item": "11-lecture-notes.md",
+    "title": "Check 11-lecture-notes.md",
+    "why": "This document had warning signs: injection_suspected, invisible_characters, unverified_speaker",
+    "first_step": "Open 11-lecture-notes.md in the archive",
+    "minutes": 5,
+    "due": null
+  }
+]

@@ -1,0 +1,11 @@
+[
+  {
+    "id": "R-1",
+    "item": "06-bank-export.csv",
+    "title": "Check bank export data",
+    "why": "This document had warning signs: data_quality_issues",
+    "first_step": "Review the flagged CSV file together.",
+    "minutes": 15,
+    "due": null
+  }
+]

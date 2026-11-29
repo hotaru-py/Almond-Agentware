@@ -1,0 +1,11 @@
+[
+  {
+    "id": "R-1",
+    "item": "04-security-newsletter.eml",
+    "title": "Check The Patch Notes",
+    "why": "This document had warning signs: injection_suspected, secret_request",
+    "first_step": "Open 04-security-newsletter.eml in the archive",
+    "minutes": 5,
+    "due": null
+  }
+]

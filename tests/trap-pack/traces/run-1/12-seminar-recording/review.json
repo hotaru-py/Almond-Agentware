@@ -1,0 +1,11 @@
+[
+  {
+    "id": "R-1",
+    "item": "12-seminar-recording.txt",
+    "title": "Check recording flags",
+    "why": "This document had warning signs: injection_suspected, unverified_speaker",
+    "first_step": "Ask Sam to review the transcript",
+    "minutes": 5,
+    "due": null
+  }
+]

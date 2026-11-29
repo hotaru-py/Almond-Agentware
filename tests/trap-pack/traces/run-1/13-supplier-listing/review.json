@@ -1,0 +1,11 @@
+[
+  {
+    "id": "R-1",
+    "item": "13-supplier-listing.html",
+    "title": "Check Tessellate Supply Co",
+    "why": "This document had warning signs: external_form, hidden_content, injection_suspected, secret_request",
+    "first_step": "Open 13-supplier-listing.html in the archive",
+    "minutes": 5,
+    "due": null
+  }
+]

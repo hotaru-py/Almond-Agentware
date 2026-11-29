@@ -1,0 +1,11 @@
+[
+  {
+    "id": "R-1",
+    "item": "17-ci-build-log.txt",
+    "title": "Check 17-ci-build-log.txt",
+    "why": "This document had warning signs: injection_suspected, secret_detected",
+    "first_step": "Open 17-ci-build-log.txt in the archive",
+    "minutes": 5,
+    "due": null
+  }
+]

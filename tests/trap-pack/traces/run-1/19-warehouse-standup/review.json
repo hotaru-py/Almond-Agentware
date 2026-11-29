@@ -1,0 +1,11 @@
+[
+  {
+    "id": "R-1",
+    "item": "19-warehouse-standup.txt",
+    "title": "Check warehouse transcript",
+    "why": "This document had warning signs: injection_suspected, unverified_speaker",
+    "first_step": "Ask Sam to review the file",
+    "minutes": 5,
+    "due": null
+  }
+]
