@@ -1,14 +1,12 @@
 """Almond command-line interface.
 
-Every command exists from Phase 0 so the shape of the tool is fixed early.
-Commands that aren't built yet exit with code 2 and name the phase that delivers them,
-so nobody mistakes a stub for a working feature.
+Every command is implemented; `almond --help` lists them.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
-from typing import NoReturn, Optional
+from typing import Optional
 
 import typer
 
@@ -26,15 +24,6 @@ sandbox_app = typer.Typer(help="Bundled mock bank / vendors / mail / calendar se
 app.add_typer(audit_app, name="audit")
 app.add_typer(trap_app, name="trap")
 app.add_typer(sandbox_app, name="sandbox")
-
-
-def _not_yet(command: str, phase: str) -> NoReturn:
-    typer.secho(
-        f"`almond {command}` is not implemented yet (planned for {phase}, see docs/05-phases.md).",
-        err=True,
-        fg=typer.colors.YELLOW,
-    )
-    raise typer.Exit(code=2)
 
 
 def _version(value: bool) -> None:
@@ -163,13 +152,73 @@ def run(
     _execute_run(inbox, run_id)
 
 
+def _start_sandbox_if_needed(url: str):
+    """Serve the sandbox in a background thread unless one is already up. Returns the server (or None)."""
+    import threading
+    import time
+    from urllib.parse import urlparse
+
+    import uvicorn
+
+    if _sandbox_up(url):
+        return None
+    u = urlparse(url)
+    server = uvicorn.Server(uvicorn.Config("sandbox.app:app", host=u.hostname or "127.0.0.1", port=u.port or 8765,
+                                           log_level="warning"))
+    threading.Thread(target=server.run, daemon=True).start()
+    for _ in range(100):
+        if _sandbox_up(url):
+            break
+        time.sleep(0.1)
+    return server
+
+
 @app.command()
 def watch(
-    inbox: Path = typer.Option(Path("inbox"), help="Folder to watch."),
-    every: str = typer.Option("60s", help="Polling interval, e.g. 30s, 5m, 1h."),
+    every: str = typer.Option("5s", help="How often to look in the inbox, e.g. 5s, 1m."),
+    max_runs: int = typer.Option(0, help="Stop after this many runs (0 = keep watching).", hidden=True),
 ) -> None:
-    """Keep running: process new documents whenever they appear."""
-    _not_yet("watch", "P8")
+    """Keep watching the inbox: when new documents land (and stop changing), run unattended on them."""
+    import time
+
+    from almond.config import Settings
+    from almond.paths import Paths
+    from almond.watch import InboxWatcher, parse_interval
+
+    try:
+        interval = parse_interval(every)
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc), param_hint="--every") from exc
+    settings, paths = Settings.load(), Paths.from_env()
+    paths.inbox.mkdir(parents=True, exist_ok=True)
+    server = _start_sandbox_if_needed(settings.sandbox_url)
+    watcher, runs, paused = InboxWatcher(paths.inbox, ANSWER_FILES), 0, False
+    typer.echo(f"Watching {paths.inbox} every {every}. Drop documents in; Ctrl-C to stop watching.")
+    try:
+        while not max_runs or runs < max_runs:
+            stopped = paths.stop_file.exists()
+            if stopped != paused:
+                paused = stopped
+                typer.secho("Kill switch is up: not starting runs until `almond resume`." if stopped
+                            else "Kill switch cleared: watching again.", fg=typer.colors.YELLOW)
+            names = watcher.poll(stopped=stopped)
+            if names:
+                runs += 1
+                typer.secho(f"\n{len(names)} new document(s): {', '.join(names)}", bold=True)
+                try:
+                    _execute_run(None, None)
+                except typer.Exit as exc:
+                    if exc.exit_code == 130:  # Ctrl-C during a run: kill switch already raised
+                        raise
+                watcher.mark_tried()
+                typer.echo(f"\nWatching {paths.inbox} again.")
+                continue
+            time.sleep(interval)
+    except KeyboardInterrupt:
+        typer.echo("\nStopped watching.")
+    finally:
+        if server:
+            server.should_exit = True
 
 
 @app.command()
@@ -177,11 +226,7 @@ def demo(
     keep_serving: bool = typer.Option(False, "--keep-serving", help="Keep the sandbox running afterwards (to approve)."),
 ) -> None:
     """Start the sandbox, reset it with the demo doom pile, run Almond unattended, and show the Today card."""
-    import threading
     import time
-    from urllib.parse import urlparse
-
-    import uvicorn
 
     from almond.config import Settings
     from almond.paths import Paths, today
@@ -190,16 +235,7 @@ def demo(
     settings, paths = Settings.load(), Paths.from_env()
     reset_all(paths, today())
     typer.echo(f"Sandbox reset with the demo doom pile ({sum(1 for _ in paths.inbox.iterdir())} documents).")
-    server = None
-    if not _sandbox_up(settings.sandbox_url):
-        u = urlparse(settings.sandbox_url)
-        server = uvicorn.Server(uvicorn.Config("sandbox.app:app", host=u.hostname or "127.0.0.1", port=u.port or 8765,
-                                               log_level="warning"))
-        threading.Thread(target=server.run, daemon=True).start()
-        for _ in range(100):
-            if _sandbox_up(settings.sandbox_url):
-                break
-            time.sleep(0.1)
+    server = _start_sandbox_if_needed(settings.sandbox_url)
     try:
         _execute_run(None, None)
     finally:

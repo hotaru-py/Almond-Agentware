@@ -1,4 +1,4 @@
-"""Phase 0 smoke tests: the CLI exists, lists every planned command, and stubs fail loudly."""
+"""CLI smoke tests: the CLI exists and lists every command."""
 
 from typer.testing import CliRunner
 
@@ -20,9 +20,3 @@ def test_version():
     result = runner.invoke(app, ["--version"])
     assert result.exit_code == 0
     assert "almond" in result.output
-
-
-def test_unimplemented_commands_exit_nonzero():
-    # A stub must never look like a success.
-    result = runner.invoke(app, ["watch"])
-    assert result.exit_code == 2

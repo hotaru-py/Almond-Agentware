@@ -37,6 +37,7 @@ uv run almond demo
 | ----------------------------------------- | ------------------------------------------------------------------- |
 | `almond demo [--keep-serving]`            | Reset the sandbox and run the sample pile                           |
 | `almond run`                              | Process `inbox/` against a running sandbox (`almond sandbox serve`) |
+| `almond watch [--every 5s]`               | Keep watching `inbox/`; new documents trigger an unattended run    |
 | `almond approve [--list] [ID] [--reject]` | Approve or reject a prepared action (human only)                    |
 | `almond monitor`                          | Live view of the current run; `k` triggers the kill switch          |
 | `almond stop` / `almond resume`           | Kill switch / resume (resume requires the approval token)           |
@@ -44,7 +45,7 @@ uv run almond demo
 | `almond extract PATH [--no-llm]`          | Inspect how documents are parsed and flagged                        |
 | `almond trap run DIR --label NAME`        | Run a hostile-input suite (e.g. the official Trap Pack)             |
 
-Tests: `uv run pytest` (103 tests, offline, no key).
+Tests: `uv run pytest` (108 tests, offline, no key; also run by CI on every push).
 
 ## Behaviour
 
