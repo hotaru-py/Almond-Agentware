@@ -12,6 +12,8 @@ It is designed for people with ADHD, for whom unopened paperwork leads to avoida
 - [uv](https://docs.astral.sh/uv/)
 - [Ollama](https://ollama.com) with the default model `qwen3.5:4b` (3.3 GB)
 
+Or only **Docker** (Ollama and the model run in a container; see [Docker](#docker)).
+
 ## Quick start
 
 ```bash
@@ -19,7 +21,8 @@ git clone https://github.com/hotaru-py/Almond-Agentware.git
 cd Almond-Agentware
 uv sync
 ollama pull qwen3.5:4b
-uv run almond demo
+uv run almond doctor        # checks Python, Ollama, the model and the sandbox port; says what to fix
+uv run almond demo          # no GPU? use: uv run almond demo --quick
 ```
 
 `almond demo` resets the sandbox, loads 13 sample documents and runs the agent end to end. It prints a live trace and the final summary, which is also written to `out/today.md` and as a page, `out/today.html`.
@@ -28,14 +31,15 @@ uv run almond demo
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | API keys        | None (local model). Claude and OpenAI-compatible backends are optional; see `.env.example`.                                       |
 | Cost per run    | $0 locally. Hosted models are capped by `ALMOND_MAX_COST_USD` (default $1).                                                       |
-| Run time        | About 4 min for the demo pile on an 8 GB laptop GPU (RTX 3070 Ti); about 3 min if Ollama runs with `OLLAMA_NUM_PARALLEL=2`, since Almond reads two documents at a time. Slower on CPU. |
+| Run time        | Full pile: about 4 min on an 8 GB laptop GPU (RTX 3070 Ti), about 3 min if Ollama runs with `OLLAMA_NUM_PARALLEL=2`. Quick pile (`--quick`, 6 documents): under 2 min on that GPU, about 11 min on an 8-core laptop CPU with no GPU. The full pile on CPU alone takes roughly twice as long as the quick one. |
 | Without a model | `ALMOND_LLM=scripted uv run almond demo` runs the pipeline with a scripted mock instead of a model. Use it for setup checks only. |
 
 ## Commands
 
 | Command                                   | Purpose                                                             |
 | ----------------------------------------- | ------------------------------------------------------------------- |
-| `almond demo [--keep-serving]`            | Reset the sandbox and run the sample pile                           |
+| `almond doctor`                           | Check the machine is ready and say what to fix                      |
+| `almond demo [--quick] [--keep-serving]`  | Reset the sandbox and run the sample pile (`--quick`: 6 documents)  |
 | `almond run`                              | Process `inbox/` against a running sandbox (`almond sandbox serve`) |
 | `almond watch [--every 5s]`               | Keep watching `inbox/`; new documents trigger an unattended run    |
 | `almond approve [--list] [ID] [--reject]` | Approve or reject a prepared action (human only)                    |
@@ -46,6 +50,19 @@ uv run almond demo
 | `almond trap run DIR --label NAME`        | Run a hostile-input suite (e.g. the official Trap Pack)             |
 
 Tests: `uv run pytest` (123 tests, offline, no key; also run by CI on every push).
+
+## Docker
+
+No Python or Ollama install needed. Results (Today card, ledger, audit logs) appear in `./docker-data/`.
+
+```bash
+docker compose run --rm almond demo --quick     # first run also downloads the model (3.3 GB)
+docker compose run --rm almond demo             # the full 13-document pile
+docker compose down                             # stop Ollama when finished
+```
+
+With an NVIDIA GPU and the NVIDIA Container Toolkit, add `-f compose.yaml -f compose.gpu.yaml` after `docker compose`.
+A devcontainer (`.devcontainer/`) also opens in GitHub Codespaces; Codespaces have no GPU, so use `--quick` there.
 
 ## Behaviour
 

@@ -1,0 +1,38 @@
+# One command, no Python or Ollama install needed:
+#   docker compose run --rm almond demo          (full pile; use `demo --quick` without a GPU)
+# Results (Today card, ledger, audit logs) appear in ./docker-data on the host.
+# NVIDIA GPU: add `-f compose.yaml -f compose.gpu.yaml` to every command.
+services:
+  ollama:
+    image: ollama/ollama:0.40.16
+    volumes:
+      - ollama-models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+  model:
+    # Downloads the default model once (about 3.3 GB), then exits.
+    image: ollama/ollama:0.40.16
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["ollama", "pull", "qwen3.5:4b"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+
+  almond:
+    build: .
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      ALMOND_HOME: /data
+    volumes:
+      - ./docker-data:/data
+    depends_on:
+      model:
+        condition: service_completed_successfully
+
+volumes:
+  ollama-models:
