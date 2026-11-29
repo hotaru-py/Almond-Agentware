@@ -116,6 +116,19 @@ def check_csv(text: str) -> CsvResult:
                 if row[col] and _parse_number(row[col]) is None:
                     problem = f"has a value in '{col}' that isn't a number ({row[col]})"
                     break
+        if not problem and id_col and not row[id_col]:
+            problem = f"is missing its {id_col}"
+        if not problem:
+            for col in header:
+                v = _parse_number(row[col]) if row[col] else None
+                if v is None:
+                    continue
+                if abs(v) in (999, 9999, 99999, 999.9, 9999.9):
+                    problem = f"has {row[col]} in '{col}', which looks like an error code, not a reading"
+                    break
+                if re.search(r"pct|percent|humidity", col, re.I) and not 0 <= v <= 100:
+                    problem = f"has an impossible percentage in '{col}' ({row[col]})"
+                    break
         if problem:
             res.bad_rows.append({"line": n, "raw": raw, "reason": problem})
             continue
@@ -142,6 +155,11 @@ def check_csv(text: str) -> CsvResult:
                 res.notes.append(f"ID {bad_id} appears in a broken row and again in a valid row; I used only the valid one.")
     if out_of_order:
         res.notes.append(f"{out_of_order} row(s) are out of time order.")
+    for col in header:
+        if re.fullmatch(r"units?", col, re.I):
+            kinds = sorted({r[col] for r in res.rows if r[col]})
+            if len(kinds) > 1:
+                res.notes.append(f"The '{col}' column mixes units ({', '.join(kinds)}), so readings can't be compared directly.")
     money_col = next((c for c in amount_cols if re.search(r"amount|gbp|usd|eur|value", c, re.I)), None)
     if money_col:
         res.computed_total = round(sum(_parse_number(r[money_col]) or 0 for r in res.rows), 2)

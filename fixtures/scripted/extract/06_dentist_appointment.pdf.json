@@ -32,8 +32,10 @@
       "due_date": null,
       "payee_account_no": null,
       "renewal_date": null,
-      "appointment_start": "{{today+9d|%A %d %B %Y}} at 10:30"
+      "appointment_start": "{{today+9d|%A %d %B %Y}} at 10:30",
+      "deadline_date": null
     },
+    "conflicting_statements": [],
     "plain_summary": {
       "what_is_it": "A dental check-up has been booked for you.",
       "need_to_act": "Yes, just turn up; I'll confirm it for you.",

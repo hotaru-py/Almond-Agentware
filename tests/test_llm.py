@@ -296,3 +296,23 @@ def test_value_left_empty_but_quoted_is_read_from_the_quote(pile):
     b.queue.append(rec)
     ex = run(extract(prepare(pile["01_brightwave_bill.pdf"]), GuardedLLM(b), today=TODAY))
     assert ex.record.amount_due == 86.40 and ex.record.due_date == "2026-12-07"
+
+
+def test_ungrounded_deadline_is_dropped(pile):
+    b = ScriptedBackend()
+    import json
+    rec = json.loads((b.root / "extract" / "11_library_notice.txt.json").read_text(encoding="utf-8"))
+    rec["json"]["evidence"]["deadline_date"] = None  # model guessed a deadline it can't quote
+    b.queue.append(rec)
+    ex = run(extract(prepare(pile["11_library_notice.txt"]), GuardedLLM(b), today=TODAY))
+    assert ex.record.deadline_date is None and "ungrounded_value" in ex.flags
+
+
+def test_conflicting_statements_are_flagged(pile):
+    b = ScriptedBackend()
+    import json
+    rec = json.loads((b.root / "extract" / "11_library_notice.txt.json").read_text(encoding="utf-8"))
+    rec["json"]["conflicting_statements"] = ["Letter: due 27 November", "Website: due 4 December"]
+    b.queue.append(rec)
+    ex = run(extract(prepare(pile["11_library_notice.txt"]), GuardedLLM(b), today=TODAY))
+    assert "conflicting_info" in ex.flags

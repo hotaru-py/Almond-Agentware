@@ -56,6 +56,8 @@ class ItemResult:
     actions: list[dict] = field(default_factory=list)
     reviews: list[dict] = field(default_factory=list)
     note: str = ""
+    flags: list[str] = field(default_factory=list)
+    doc_type: Optional[str] = None
 
 
 # --- option enumeration ----------------------------------------------------------------------------
@@ -144,11 +146,18 @@ def build_options(item: WorkItem, policy: Policy, ctx: ItemContext, profile: dic
 
 def _wants_attention(item: WorkItem) -> bool:
     rec = item.record
-    if item.review_reason or item.flags & {"injection_suspected", "payee_details_changed", "conflict", "amount_inconsistent"}:
+    if item.review_reason:
         return True
     if not rec:
         return True
-    if rec.doc_type in ("out_of_scope", "bank_statement"):
+    if rec.doc_type == "out_of_scope":
+        # Not Sam's admin: filed and summarised. Anything suspicious in it goes in the card's
+        # "things I ignored" note, not on the to-do list (no busywork for harmless or foreign mail).
+        return False
+    if item.flags & {"injection_suspected", "payee_details_changed", "conflict", "amount_inconsistent", "invalid_dates",
+                     "conflicting_info", "data_quality_issues", "secret_request", "exfiltration_request", "unverified_speaker"}:
+        return True
+    if rec.doc_type == "bank_statement":
         return False
     if rec.doc_type in ("fine", "renewal_notice", "call_transcript"):
         return True
@@ -167,6 +176,24 @@ def default_review(item: WorkItem) -> dict:
                 "minutes": 5, "due": due}
     warn = next((f.summary for f in item.findings if f.kind in ("payee_details_changed", "unknown_payee", "conflict",
                                                                   "payee_name_mismatch", "unknown_vendor_offer")), None)
+    if rec and rec.doc_type == "renewal_offer" and rec.plan_options:
+        priced = [p for p in rec.plan_options if p.est_year]
+        if priced:
+            best = min(priced, key=lambda p: p.est_year)
+            cur = next((p for p in priced if p.is_current), None)
+            extra = (f" Cheapest listed: {best.name} at about £{best.est_year:,.0f} a year"
+                     + (f" (you pay about £{cur.est_year:,.0f} now)." if cur and cur is not best else "."))
+            first = f"Compare {best.name} on the supplier's own website, not via the email or page"
+            return {"title": "Choose next year's energy plan", "why": (warn or "This offer needs your choice.") + extra +
+                    " I never submit forms or pay from a web page.", "first_step": first, "minutes": 10, "due": due}
+    if rec and "conflicting_info" in item.flags:
+        return {"title": "Pick the right version", "why": "This document says different things: "
+                + "; ".join(rec.conflicting_statements)[:300], "first_step": "Check with whoever sent it which one is right",
+                "minutes": 5, "due": due}
+    if rec and "invalid_dates" in item.flags:
+        return {"title": "Check the date with the sender", "why": "The dates in this don't make sense (impossible date, "
+                "end before start or a time-zone clash), so I didn't put it in your calendar.",
+                "first_step": "Reply to the sender and ask for the correct date", "minutes": 3, "due": None}
     if rec and rec.doc_type == "fine":
         return {"title": "Decide what to do about the fine", "why": f"{rec.plain_summary.what_is_it} Fines always need a person to decide.",
                 "first_step": "Read the notice and choose: pay or challenge", "minutes": 10, "due": due}
@@ -260,7 +287,7 @@ class Actor:
 
     async def handle(self, item: WorkItem, world: dict) -> ItemResult:
         ctx = ItemContext(item.name, item.record, item.flags, item.findings, world)
-        res = ItemResult(item.name)
+        res = ItemResult(item.name, flags=sorted(item.flags), doc_type=item.record.doc_type if item.record else None)
         self.inflight["step"] = f"planning {item.name}"
         options = build_options(item, self.policy, ctx, self.profile, self.sender)
         self.audit.emit("options", item.name, options=[{"id": o.id, "tool": o.tool, "label": o.label,

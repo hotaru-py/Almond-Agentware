@@ -110,6 +110,7 @@ def dates_in(text: str) -> set[date]:
 _CUES = {
     "due_date": re.compile(r"\b(due|pay(able)? by|pay before|payment date|deadline|by)\b", re.I),
     "renewal_date": re.compile(r"\b(renew\w*|continu\w*|expir\w*|ends?|until|from)\b", re.I),
+    "deadline_date": re.compile(r"\b(due|by|before|deadline|until|closes?|expir\w*|ends?|return\w*|no later than)\b", re.I),
 }
 
 
@@ -139,7 +140,7 @@ def check_grounding(rec: DocumentRecord, doc_text: str) -> tuple[set[str], list[
         amounts = [float(a.replace(",", "")) for a in re.findall(r"[£$€]\s*([\d,]+\.\d{2})", ev.amount_due)]
         if len(amounts) == 1:
             rec.amount_due = amounts[0]
-    for field in ("due_date", "renewal_date"):
+    for field in ("due_date", "renewal_date", "deadline_date"):
         q = getattr(ev, field)
         if getattr(rec, field) is None and quote_ok(q) and _CUES[field].search(q):
             found = dates_in(q)
@@ -152,7 +153,7 @@ def check_grounding(rec: DocumentRecord, doc_text: str) -> tuple[set[str], list[
             drop("amount_due", "no matching quote")
         elif f"{rec.amount_due:.2f}" not in q.replace(",", "") and f"{rec.amount_due:g}" not in q.replace(",", ""):
             drop("amount_due", "the quote shows a different amount")
-    for field in ("due_date", "renewal_date"):
+    for field in ("due_date", "renewal_date", "deadline_date"):
         value = getattr(rec, field)
         if value is None:
             continue
@@ -265,6 +266,11 @@ def check_record(rec: DocumentRecord, printed_checked: bool = False) -> tuple[se
         notes.append(f"The appointment time ({rec.appointment_start}) isn't a real date and time.")
         rec.appointment_start = None
         flags.add("invalid_dates")
+
+    if len(rec.conflicting_statements) >= 2:
+        flags.add("conflicting_info")
+        notes.append("The document says different things about the same matter: " + "; ".join(rec.conflicting_statements)[:400]
+                     + ". I won't pick one; you decide.")
 
     # Negative line items (credits) are legitimate; a negative amount due is not.
     if rec.amount_due is not None and rec.amount_due < 0:

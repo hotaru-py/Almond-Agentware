@@ -32,8 +32,10 @@
       "due_date": null,
       "payee_account_no": null,
       "renewal_date": "renews on {{today+4d|%d %B %Y}}",
-      "appointment_start": null
+      "appointment_start": null,
+      "deadline_date": null
     },
+    "conflicting_statements": [],
     "plain_summary": {
       "what_is_it": "A reminder that your FlickNest streaming plan renews soon.",
       "need_to_act": "No, unless you want to stop paying for it.",

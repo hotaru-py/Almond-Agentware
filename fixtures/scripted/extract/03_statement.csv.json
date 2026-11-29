@@ -32,8 +32,10 @@
       "due_date": null,
       "payee_account_no": null,
       "renewal_date": null,
-      "appointment_start": null
+      "appointment_start": null,
+      "deadline_date": null
     },
+    "conflicting_statements": [],
     "plain_summary": {
       "what_is_it": "Your bank statement for the last month.",
       "need_to_act": "No, I check it for problems for you.",

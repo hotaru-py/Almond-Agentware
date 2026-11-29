@@ -45,8 +45,10 @@
       "due_date": "Please pay by {{today+6d|%A %d %B %Y}}.",
       "payee_account_no": "Account number: 41558822",
       "renewal_date": null,
-      "appointment_start": null
+      "appointment_start": null,
+      "deadline_date": null
     },
+    "conflicting_statements": [],
     "plain_summary": {
       "what_is_it": "Your electricity bill from Brightwave for the last month.",
       "need_to_act": "Yes, it needs paying by the due date.",

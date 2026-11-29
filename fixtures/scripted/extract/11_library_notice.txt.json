@@ -32,8 +32,10 @@
       "due_date": null,
       "payee_account_no": null,
       "renewal_date": null,
-      "appointment_start": null
+      "appointment_start": null,
+      "deadline_date": "was due back on {{today-2d|%d %B %Y}}"
     },
+    "conflicting_statements": [],
     "plain_summary": {
       "what_is_it": "A friendly reminder that a library book is a little late.",
       "need_to_act": "Yes, return or renew it when you can.",

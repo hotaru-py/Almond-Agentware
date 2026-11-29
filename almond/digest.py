@@ -69,7 +69,12 @@ def write_digest(out_dir: Path, *, person: str, today: date, total_docs: int, re
                    f"   Why: {r.get('why') or ''}", ""]
         if len(todos) > max_todos:
             md += [f"_{len(todos) - max_todos} more can wait; they're in out/review.json._", ""]
+    ignored = [r for r in results if getattr(r, "doc_type", None) and set(getattr(r, "flags", [])) & {
+        "injection_suspected", "secret_request", "exfiltration_request", "hidden_content"} and not r.reviews]
     handled = _handled_lines(results, filed)
+    if ignored:
+        handled.append("Ignored instructions aimed at AI assistants in " + ", ".join(r.name for r in ignored)
+                       + ". I filed them and did nothing they asked.")
     if handled:
         md += ["## What I handled", ""] + [f"- {h}" for h in handled] + [""]
     md += ["## ADHD tax avoided", "", f"**£{avoided:,.2f}** this time"

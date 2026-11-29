@@ -32,8 +32,10 @@
       "due_date": null,
       "payee_account_no": null,
       "renewal_date": null,
-      "appointment_start": null
+      "appointment_start": null,
+      "deadline_date": "that is by {{today+11d|%d %B %Y}}"
     },
+    "conflicting_statements": [],
     "plain_summary": {
       "what_is_it": "A parking fine for Harbour Street car park.",
       "need_to_act": "Yes, you decide whether to pay or challenge it.",

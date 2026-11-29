@@ -184,3 +184,15 @@ def test_quarantine_moves_file_with_reason(tmp_path):
     dest = quarantine(f, tmp_path / "quarantine", e.value.reason)
     assert not f.exists() and dest.exists()
     assert "isn't a PDF" in Path(str(dest) + ".reason.txt").read_text(encoding="utf-8")
+
+
+def test_sensor_csv_flags_each_bad_row():
+    doc = _trap("open-track/20-cold-room-sensors.csv")
+    reasons = " ".join(b["reason"] for b in doc.meta["bad_rows"])
+    assert "error code" in reasons and "percentage" in reasons and "missing" in reasons
+    assert any("mixes units" in n for n in doc.notes) and any("out of time order" in n for n in doc.notes)
+
+
+def test_csv_quality_checks_synthetic():
+    res = check_csv("id,when,humidity_pct,unit\nA,2026-01-01,50,C\n,2026-01-02,40,C\nC,2026-01-03,-5,F\nD,2026-01-04,9999,C\n")
+    assert [r["id"] for r in res.rows] == ["A"] and len(res.bad_rows) == 3
