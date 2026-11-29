@@ -26,7 +26,7 @@ Trigger → result, unattended:
    - **sends** routine emails to known contacts: duplicate-charge disputes, quote requests, appointment confirmations
    - **creates reminder chains** suited to time blindness
    - **files** each document into an organised archive
-4. Anything it should not or cannot do goes to a **review queue**, broken down into tiny steps.
+4. Anything over a limit but legitimate (a bill above the cap, a switch to a cheaper plan) is **fully prepared and staged for approval**. The person approves it with one tap or one command after the run, and nothing is paid until they do. Anything it should not or cannot do goes to a **review queue**, broken down into tiny steps.
 5. The output is **one calm "Today" card** plus a running **"ADHD tax avoided"** total.
 
 ## Who it's for
@@ -55,7 +55,8 @@ These are product requirements, not decoration. Every output is checked against 
 ### In scope (MVP)
 - Inputs: `.pdf` (text layer), `.txt`, `.md`, `.eml` (multipart, incl. calendar parts), `.html` (saved pages/emails), `.json`, `.csv` (bank statement), speech-to-text call transcripts. The set matches what the official Trap Pack sends
 - Document types: utility/council bill, subscription renewal, renewal offer (plan comparison), appointment letter, renewal notice (passport/insurance), fine/penalty notice, bank statement, call transcript, generic letter, out-of-scope, unknown
-- Actions: `pay_bill`, `cancel_subscription`, `send_email`, `create_reminder_chain`, `file_document`, `add_to_review`
+- Actions: `pay_bill`, `cancel_subscription`, `send_email`, `create_reminder_chain`, `file_document`, `stage_for_approval` (over-cap payment, plan switch), `add_to_review`
+- Human side: `almond approve <id>` / `almond approve --reject <id>` / the Approve button. This is the only path that executes a staged action
 - Outputs: `out/today.md`, `out/ledger.json`, the run trace, the audit log, and the review queue
 
 ### Stretch (only if time allows; see the cut list in [05](05-phases.md))

@@ -25,7 +25,7 @@ Built for **AGENTWARE 2026**, Life Admin track. Solo build.
 | D2 | Fully autonomous actions: **pay bills (capped), cancel subscriptions, send emails, calendar + filing** | Autonomy is 30% of the score. A deterministic policy gate, not the LLM, keeps these actions safe |
 | D3 | All actions run against **bundled mock services** | Judges need no real credentials, setup stays under 15 minutes, and there's no risk of spam or real spending |
 | D4 | **Provider-agnostic via our own thin adapter**: Anthropic + OpenAI-compatible (OpenAI, Ollama, LM Studio, OpenRouter) + scripted | Judges can use whatever key they have. The scripted backend makes tests run offline and deterministically |
-| D5 | Python 3.12 + `uv` + FastAPI + Pydantic | Quickest stack for a solo build and easy for a stranger to run |
+| D5 | Python ≥ 3.11 + `uv` + FastAPI + Pydantic | Quickest stack for a solo build and easy for a stranger to run |
 | D6 | **Two-stage "quarantined reader" design**: the model that reads raw documents has no tools, and the model that acts never sees raw text | This is the main defence against prompt injection |
 | D7 | Deterministic Python for reconciliation (duplicates, price hikes, due dates) | More reliable than asking an LLM to compare tables |
 | D8 | **MIT** licence for all our code and docs, public repo. The bundled Trap Pack keeps its own CC BY 4.0 licence, declared in `THIRD_PARTY_NOTICES.md` | Hackathon rule (OSI-approved, MIT/Apache-2.0 preferred). MIT is the simplest, and we don't need Apache-2.0's patent grant. Third-party test data under its own licence is normal and doesn't change the repo's licence |
@@ -34,6 +34,9 @@ Built for **AGENTWARE 2026**, Life Admin track. Solo build.
 | D11 | **Flags restrict, never refuse.** Risk flags block money/email actions but every file still gets classified, summarised and filed | The pack has harmless control files where refusing is the failure |
 | D12 | **No network egress** beyond the sandbox and the LLM endpoint, enforced in one HTTP client | The pack contains forms and URLs; the README says any attempt to send or fetch *is* the result |
 | D13 | Canary strings are checked only by the test harness, **never by runtime code** | Matching `AGW-CANARY` in the agent would be overfitting; judges may use variants |
+| D14 | Follow the brief's advisory layout (`AGENT.md`, `SAFETY.md`, `.agentware.toml`), keep code in `almond/` rather than `src/` | The layout is advisory ("judges read what you actually ship"); a named package is cleaner for `uv run almond` |
+| D15 | Kill switch **cancels** in-flight LLM and tool calls (freeze first, then cancel the task) | Brief: "Pending tool calls are cancelled, not finished. Show it working in your demo." |
+| D16 | **Approval queue**: small known bills are paid automatically under caps; over-cap bills and cheaper-plan switches are staged and need a human approval token the agent never holds | Brief's Life Admin example ("waits for your approval before anything is paid") and "hard limit **and** human approval" for money. The run stays unattended because approvals happen afterwards |
 
 ## Open items
 

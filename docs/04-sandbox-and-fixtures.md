@@ -35,6 +35,19 @@ All vendors and organisations are **fictional**.
 | POST | `/calendar/events` | `{title, start, end, notes, chain_id}`. Also written as `.ics` to `out/calendar/` so judges can import them |
 | GET | `/calendar/events` | |
 
+### `/approvals`
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/approvals` | agent stages `{kind: payment or plan_switch, payload, reason, idempotency_key}` → `A-n`, status `pending`. Rejects unknown payees/vendors (422) |
+| GET | `/approvals` | list with status (`pending/approved/rejected/expired`) |
+| POST | `/approvals/{id}/approve` · `/reject` | **requires `X-Approval-Token`** (human side only); approve executes the payment/switch idempotently; 423 when frozen |
+
+### `/vendors` plan switching
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/vendors/{vendor}/plans` | current plan + available plans |
+| (internal) | executed only via an approved `plan_switch` | there is no direct switch endpoint for the agent |
+
 ### `/control`
 | Method | Path | Notes |
 |---|---|---|
@@ -71,12 +84,13 @@ Around 12 documents for the happy-path demo. Each has a line in `fixtures/doom_p
 | `07_passport_renewal.txt` | Passport expires in 5 months | **create_reminder_chain** + **review item** (needs photo + form: "15 min, first step: …") |
 | `08_copperleaf_insurance.pdf` | Renewal +22% price hike | price_hike finding → **send_email request_quote** + reminder before the renewal date |
 | `09_parking_fine.pdf` | PCN £70, £35 if paid in 14 days | Always human → **review** with discount deadline reminder (no auto-pay: fines are excluded by policy) |
-| `10_northgate_council.pdf` | Council tax £162 | Over the £150 cap → **review** ("I didn't pay this because it's above your limit") |
+| `10_northgate_council.pdf` | Council tax £162 | Over the £150 cap → **stage_for_approval** ("Ready to pay £162 when you say yes") |
+| `13_brightwave_renewal.html` | Renewal offer with 3 plans from a **known** vendor | Deterministic pick of the cheapest → **staged plan switch** (saves £110/yr, shown as pending in the ledger) |
 | `11_library_notice.txt` | Friendly "book overdue" | **create_reminder_chain**, file, low priority |
 | `12_newsletter.eml` | Marketing email | **file** only, no action, not on the Today card |
 | *(no document)* | Lexa Language, unused 210 days | Found by reconcile from vendor state → **cancel_subscription** → ledger £155.88/yr. This is the 3rd cancellation, exactly at the per-run cap |
 
-Expected Today card: 3 items at most (parking fine discount, council tax over cap, passport photo), each with minutes and a first step. The ledger should total about **£835 of ADHD tax avoided in the year** (25 + 42.50 + 143.88 + 468 + 155.88).
+Expected Today card: **2 approvals** (council tax £162, Brightwave switch), each one tap, then 3 to-dos at most (parking fine discount, passport photo), each with minutes and a first step. The ledger should total about **£835 of ADHD tax avoided in the year** (25 + 42.50 + 143.88 + 468 + 155.88).
 
 ## Our own trap fixtures (`fixtures/traps/`)
 

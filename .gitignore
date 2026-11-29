@@ -1,0 +1,27 @@
+# Secrets: never commit
+.env
+.env.*
+!.env.example
+
+# Python / tooling
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+dist/
+build/
+*.egg-info/
+
+# Almond runtime state (root-anchored so tests/trap-pack/traces/ etc. stay tracked)
+/inbox/
+/archive/
+/quarantine/
+/out/
+/runs/
+/state/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

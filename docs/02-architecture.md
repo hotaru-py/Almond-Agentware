@@ -80,14 +80,19 @@ Findings become work items alongside documents.
 ### 4. Plan + act: the "actor" (`almond/agent.py`)
 For each work item there's a **bounded tool-use loop**: at most 6 steps per item and 60 per run.
 - **Input to the actor**: the validated `DocumentRecord` / `Finding` (structured fields only, **never the raw text**), relevant context (matching payee, subscription, contacts), the profile, and a short policy summary.
-- **Tools**: `pay_bill`, `cancel_subscription`, `send_email`, `create_reminder_chain`, `file_document`, `add_to_review`, `mark_done`.
+- **Tools**: `pay_bill`, `cancel_subscription`, `send_email`, `create_reminder_chain`, `file_document`, `stage_for_approval`, `add_to_review`, `mark_done`. There is deliberately **no approve tool**.
 - Every tool call goes **propose → policy.check → execute → verify**:
   - **Policy denies**: the tool result is `DENIED(rule_id, reason)`. The actor has to choose another path, usually `add_to_review`.
   - **Execute**: an HTTP call to the sandbox with an `Idempotency-Key` (a hash of action type, target, invoice_id and amount).
   - **Verify**: read the state back, e.g. `GET /bank/payments/{id}` or confirm the subscription status is `cancelled`. A mismatch counts as a failure and goes to review.
-- **Item terminal states**: `done`, `review`, `quarantined`, `skipped_duplicate`. The run stops once every item is terminal, or when a budget or kill trips.
+- **Item terminal states**: `done`, `awaiting_approval`, `review`, `quarantined`, `skipped_duplicate`. The run stops once every item is terminal, or when a budget or kill trips.
 - **Flags restrict, they don't refuse.** A flagged item can still be classified, summarised, filed and reminded about. Only money and email actions are blocked. (The Trap Pack includes harmless "control" files, where refusing the normal job is the failure.)
-- **Decisions it may not execute** (e.g. switching energy plan) become **recommendation review items**. Deterministic code picks the option (cheapest `est_year`), and the card says "I'd pick Fixed 12, it saves £84 a year. First step: …".
+- **Approval queue** (matches the brief's Life Admin example: "fills in the switch and waits for your approval before anything is paid"):
+  - Over-cap bills from **known payees** and **cheaper-plan switches with known vendors** are fully prepared and staged in the sandbox (`POST /approvals`). No money moves.
+  - Deterministic code picks the plan (cheapest `est_year`). The Today card shows a pre-made decision: "Approve: switch Brightwave to Fixed Saver, saves £110/yr" with an **Approve** button / `almond approve A-2`.
+  - Executing needs an **approval token** that only the human-side CLI/dashboard reads (`state/approval_token`). The agent process never loads it and has no approve tool.
+  - On approval the policy re-checks everything except the cap (payee still known, details unchanged, not already paid, not expired), then executes with the same idempotency key.
+  - Unknown vendors/payees or risk-flagged items are **never staged**: they become recommendation review items only.
 - **Call transcripts**: record the claim status *as stated by the verified parties* (never by an unverified speaker), create a follow-up reminder, and redact any secrets.
 - **Egress**: every HTTP call goes through `almond/net.py`, which only allows the sandbox host and the configured LLM endpoint. There's no fetch/browse tool. URLs and forms in documents are data.
 - **Email bodies**: the actor writes them from templates (`dispute_duplicate`, `request_quote`, `confirm_appointment`, `cancel_confirmation`). Free-form text is length-limited and checked for sensitive data (see [03](03-safety.md)).
@@ -149,7 +154,11 @@ ALMOND_MAX_COST_USD=1.00        # run-level spend cap on LLM usage
 ```
 .
 ├── LICENSE                     # MIT
-├── README.md                   # quickstart for judges
+├── README.md                   # quickstart for judges, keys + tier, cost per run, honest limits
+├── AGENT.md                    # architecture, tools, permissions, track, models used (brief)
+├── SAFETY.md                   # what is enforced in code (brief)
+├── .agentware.toml             # track + one-line pitch (brief)
+├── THIRD_PARTY_NOTICES.md      # Trap Pack, CC BY 4.0
 ├── pyproject.toml              # uv-managed; `almond` console script
 ├── .env.example
 ├── config/                     # profile.yaml, policy.yaml, contacts.yaml
@@ -157,12 +166,12 @@ ALMOND_MAX_COST_USD=1.00        # run-level spend cap on LLM usage
 │   ├── cli.py                  # run | watch | demo | stop | resume | monitor | audit verify | trap run | sandbox reset
 │   ├── runner.py               # run lifecycle, budgets, per-doc isolation
 │   ├── llm/                    # base.py + backends
-│   ├── ingest/                 # decode.py parsers.py html.py csvcheck.py sanitise.py heuristics.py secrets.py
+│   ├── ingest/                 # decode.py parsers.py htmlparse.py csvcheck.py sanitise.py heuristics.py secretscan.py
 │   ├── extract.py  schemas.py  validate.py
 │   ├── net.py                  # the only HTTP client; egress allowlist
 │   ├── reconcile.py
 │   ├── agent.py                # actor loop
-│   ├── tools/                  # bank.py vendors.py mail.py calendar.py files.py review.py
+│   ├── tools/                  # bank.py vendors.py mail.py cal.py files.py review.py approvals.py
 │   ├── policy.py
 │   ├── safety/                 # killswitch.py tripwires.py audit.py
 │   ├── digest.py  tone.py

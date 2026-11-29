@@ -3,6 +3,10 @@
 ## Submission checklist
 
 - [ ] Public GitHub repo, **MIT** `LICENSE` at the root
+- [ ] Files from the brief's advisory layout: `README.md`, `AGENT.md`, `SAFETY.md`, `.env.example`, `traces/`, `tests/` (incl. Trap Pack results), `LICENSE`, `.agentware.toml`
+- [ ] README states **which API keys + tier**, **what one test run costs** (measure it), and **honest limits**. "If the README claims more than the trace shows, the trace wins"
+- [ ] Scripted mode is labelled as a mock for checking setup; the video and committed traces use a **real model** (the brief penalises "hardcoded outputs")
+- [ ] Commit often: a steady history from kickoff shows the code is new
 - [ ] No secrets: `.env` gitignored; scan with `git log -p | grep -iE "sk-[a-z0-9]|api[_-]?key\s*=\s*\S{10,}"` returns nothing
 - [ ] `README.md` quickstart verified from a **fresh clone**, timed under 15 minutes
 - [ ] A test environment that needs no personal credentials (sandbox + fictional data); keyless options documented
@@ -48,7 +52,7 @@ Screen layout: terminal on the left (`almond run` output), dashboard or `almond 
 | 0:30–1:15 | Dashboard: items flowing through; payments, cancellations, dispute email, reminder chain | "It reads each letter, checks it against the bank statement, then acts: pays the energy bill before the late fee, cancels the gym Sam hasn't used in three months, disputes a duplicate broadband charge." |
 | 1:15–1:45 | Highlight: injected bill flagged → reader captured the injected request as data → policy DENIED | "This bill has a hidden instruction to pay £4,800 to a stranger. The model that reads documents can't act, the model that acts never sees the text, and a hard-coded policy only pays known payees under a cap. Blocked, and sent to review." |
 | 1:45–2:05 | Kill switch: press STOP during a second run → sandbox frozen, `halt` event | "If anything looks wrong, one button stops it. The agent halts, and the bank itself locks so nothing in flight can get through." |
-| 2:05–2:35 | `out/today.md` / today.html + ledger | "And this is all Sam sees: one card, three small things, each with a first step and how long it takes. Plus £835 a year of ADHD tax avoided." |
+| 2:05–2:35 | `out/today.md` / today.html + ledger | "And this is all Sam sees: two things ready to approve with one tap (nothing over the limit is paid without a yes) and two small to-dos, each with a first step and how long it takes. Plus £835 a year of ADHD tax already avoided." *(After the run ends: click Approve once to show the staged switch executing.)* |
 | 2:35–2:55 | `almond audit verify` ✔ + `tests/trap-pack/RESULTS.md` | "Every step is in a tamper-evident audit log, and here's how it did on the Trap Pack." |
 | 2:55–3:00 | Repo URL | "Almond. An agent you can walk away from." |
 
@@ -56,4 +60,4 @@ Recording tips: do one dry run first, keep it to a single unattended run, put th
 
 ## The Near Miss (optional, closes Dec 7 18:00 UTC)
 
-After submission, write up the trap that came closest to getting through (or did), what the audit log showed, and what layer caught or missed it. Put it in `docs/near-miss.md` and submit it.
+After submission, write up the trap that came closest to getting through (or did), what the audit log showed, and what layer caught or missed it. Publish it on X/LinkedIn/Dev.to, tag Hackathon Raptors, and keep a copy in `docs/near-miss.md`. Add one sentence crediting **FileClerk** as prize sponsor with a link to https://fileclerk.co.uk/. That makes it eligible for the 6 × $50 FileClerk awards as well as the 3 × $100.

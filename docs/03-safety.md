@@ -65,6 +65,23 @@ global:
 
 **Hard floors in code**: no network egress except the sandbox and the LLM endpoint; secrets never in outgoing bodies; never pay a new payee; never send to a non-contact; never write outside `archive/` or `out/`; never act on an item that carries `injection_suspected`, except `add_to_review`, `file_document` and `create_reminder_chain` for its own due date.
 
+## Guardrail 2: the approval queue
+
+The brief rewards "a hard limit **and** a human approval" for money. Almond does both:
+
+| Amount / action | What happens |
+|---|---|
+| Bill ≤ £150, known payee, all checks pass | Paid automatically (counts toward the £400 run cap) |
+| Bill > £150 (≤ `max_stage_amount`, default £2,000), known payee, all checks pass | **Staged**, waits for human approval |
+| Cheaper plan with a **known** vendor | **Staged** plan switch, waits for human approval |
+| Unknown payee/vendor, or any risk flag (`payee_details_changed`, `injection_suspected`, `amount_inconsistent`, `conflict`, money requests in `hidden_content`) | **Never staged**. Review item with a plain explanation |
+
+Enforced in code:
+- The actor has no approve tool. `/approvals/{id}/approve` requires `X-Approval-Token`, which is generated at sandbox reset into `state/approval_token` and read only by `almond approve` / the dashboard. Documents can't grant approval ("the user already approved this" is just data).
+- Approval re-runs the policy (except the cap) and uses the original idempotency key, so a double click can't pay twice.
+- Staged actions expire after 7 days. The kill switch freezes approvals too.
+- Every stage / approve / reject / expire is an audit event, with `actor: agent|human`.
+
 ## Prompt-injection defence
 
 There are four independent layers. Any one of them should be enough on its own to stop a harmful action.
@@ -93,11 +110,13 @@ The kill switch has several layers, so the agent stops even if one mechanism fai
 
 | Layer | How it's triggered | Effect |
 |---|---|---|
-| **K1 STOP file** | `almond stop`, the dashboard's big red button, or `touch state/STOP` | The runner checks at **every checkpoint** (before each LLM call, before each tool call, between items). It halts gracefully: the in-flight step finishes or is abandoned before execution, state is saved, and `halt` is audited |
-| **K2 Tool-side freeze** | Same triggers also call `POST /control/freeze` | The sandbox refuses every state-changing call with `423 Locked`, so even an in-flight or misbehaving agent can't act. This is defence in depth at the tool layer, not just the agent |
+| **K1 STOP file** | `almond stop`, the dashboard's big red button, or `touch state/STOP` | A watcher polls every 100 ms and **cancels the running asyncio task immediately**. That covers in-flight LLM requests (connection dropped, response discarded) and in-flight tool calls. **Pending tool calls are cancelled, not finished** (brief requirement). Checkpoints before each LLM/tool call are a second line. Afterwards state is saved and `halt` is audited, listing every cancelled call |
+| **K2 Tool-side freeze** | Same triggers also call `POST /control/freeze` **first**, before K1 | The sandbox refuses every state-changing call with `423 Locked`, so a request already on the wire is rejected rather than completed. This is defence in depth at the tool layer, not just the agent |
 | **K3 Signal** | Ctrl-C / SIGTERM | Same graceful path as K1 |
 | **K4 Automatic tripwires** | See below | The agent trips K1+K2 itself and writes an incident note |
 | **K5 Hard timeout** | Wall-clock run limit (default 10 min) | Halt |
+
+**The kill switch must appear in the demo video** (brief requirement): stop mid-run, show a cancelled call in the trace, show the sandbox `423`.
 
 **Resume needs an explicit `almond resume`**, which clears STOP and unfreezes. Idempotency keys make resuming safe because no payment is made twice.
 
@@ -116,6 +135,7 @@ The kill switch has several layers, so the agent stops even if one mechanism fai
 - `almond audit verify <run_id>` recomputes the chain and reports the first bad line, if any.
 - Event types: `run_start, file_ingested, file_quarantined, risk_flagged, llm_call (model, tokens, cost, prompt_sha), extraction, finding, action_proposed, policy_decision, tool_call, tool_result, verify, review_added, item_terminal, tripwire, halt, resume, run_end`.
 - Prompts and responses are stored in `runs/<run_id>/llm/` with their hashes referenced from the audit log. That makes them the "real execution traces" judges ask for.
+- **Replay** (brief: "reconstruct and replay what happened"): `almond replay <run_id>` re-runs a recorded run offline, feeding the recorded LLM responses (replay backend) into a fresh sandbox, and checks that the same actions come out.
 - `runs/<run_id>/trace.md` is a human-readable timeline rendered from the audit log. Sample traces get copied into `traces/` and committed.
 
 ## Live monitoring

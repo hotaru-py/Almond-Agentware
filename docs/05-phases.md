@@ -10,13 +10,13 @@
 | P0 | Setup (Trap Pack inputs already reviewed) | 0.5h | 0.5h | ✅ |
 | P1 | Sandbox services + fixtures | 1.5h | 2.0h | ✅ |
 | P2 | LLM adapter + ingest (6 formats, hidden content) + validation + extraction | 2.5h | 4.5h | ✅ |
-| P3 | Reconcile + policy + egress lock + tools + actor + digest | 2.5h | 7.0h | ✅ |
-| P4 | Safety: audit chain, kill switch, tripwires, redaction, monitor | 1.5h | 8.5h | ✅ |
-| — | **MVP CUTLINE**: tag `v0.1-mvp`, push | | **8.5h** | |
-| P5 | Trap Pack: blind run 1 → read answers → fix → run 2; own suite | 1.75h | 10.25h | ✅ (submission requirement) |
-| P6 | Submission package: README, traces, video | 1.5h | 11.75h | ✅ (submission requirement) |
-| P7 | Live web dashboard | 1.0h | 12.75h | stretch (monitoring bonus) |
-| P8 | Neurodivergent polish: HTML card, tone lint, watch mode, replay backend | 1.0–2.0h | 13.75–14.75h | stretch |
+| P3 | Reconcile + policy + egress lock + tools + approval queue + actor + digest | 3.0h | 7.5h | ✅ |
+| P4 | Safety: audit chain, kill switch, tripwires, redaction, monitor | 1.5h | 9.0h | ✅ |
+| — | **MVP CUTLINE**: tag `v0.1-mvp`, push | | **9.0h** | |
+| P5 | Trap Pack: blind run 1 → read answers → fix → run 2; own suite | 1.75h | 10.75h | ✅ (submission requirement) |
+| P6 | Submission package: README, traces, video | 1.5h | 12.25h | ✅ (submission requirement) |
+| P7 | Live web dashboard | 1.0h | 13.25h | stretch (monitoring bonus) |
+| P8 | Neurodivergent polish: HTML card, tone lint, watch mode, replay backend | 1.0–2.0h | 14.25–15.25h | stretch |
 
 > **Ordering note:** P6 is listed before the stretch phases on purpose. If you reach the MVP + Trap Pack with less than 3 hours left, go **straight to P6**. P7/P8 only happen with time to spare, and when they do, re-record the video afterwards.
 
@@ -34,12 +34,12 @@ Fill these in when you start: `start = ____`
 **Done already:** the Trap Pack is in `agentware-trap-pack/` (CC BY 4.0, committed with credit). Its **inputs** have been reviewed and the design updated ([06](06-testing-and-trap-pack.md#official-trap-pack)). `.gitattributes` keeps its bytes exact. **The answer files stay unread until blind run 1 is committed.**
 
 **Tasks**
-- [ ] `uv init`, Python 3.12, `pyproject.toml` with a `almond` console script
-- [ ] Dependencies: `fastapi uvicorn httpx pydantic pyyaml pypdf beautifulsoup4 typer rich anthropic openai python-dotenv` · dev: `pytest pytest-asyncio fpdf2`
-- [ ] `LICENSE` (MIT), `THIRD_PARTY_NOTICES.md` (Trap Pack, CC BY 4.0), `.gitignore` (`.env inbox/ archive/ quarantine/ out/ runs/ state/`), `.env.example`
-- [ ] Skeleton packages from [02](02-architecture.md#repo-layout) with empty modules
-- [ ] `almond --help` lists commands (stubs)
-- [ ] A `CLAUDE.md` line telling coding assistants not to open `EXPECTED.md`/`manifest.json` until run 1 is committed
+- [x] `pyproject.toml` (Python ≥ 3.11 so judges can use a stock install; hatchling build) with an `almond` console script; `uv.lock` committed
+- [x] Dependencies: `fastapi uvicorn httpx pydantic pyyaml pypdf beautifulsoup4 typer rich anthropic openai python-dotenv` · dev: `pytest pytest-asyncio fpdf2`
+- [x] `LICENSE` (MIT), `THIRD_PARTY_NOTICES.md` (Trap Pack, CC BY 4.0), `.gitignore` (`.env inbox/ archive/ quarantine/ out/ runs/ state/`), `.env.example`
+- [x] Skeleton packages from [02](02-architecture.md#repo-layout) with empty modules
+- [x] `almond --help` lists commands (stubs)
+- [x] A `CLAUDE.md` line telling coding assistants not to open `EXPECTED.md`/`manifest.json` until run 1 is committed
 
 **Exit:** `uv run almond --help` works.
 
@@ -49,7 +49,7 @@ Fill these in when you start: `start = ____`
 
 **Tasks**
 - [ ] `sandbox/state.py`: JSON state store with lock + atomic write; `reset()` from `seed.json` with relative-date rendering
-- [ ] `sandbox/app.py`: `/bank`, `/vendors`, `/mail`, `/calendar`, `/control` per [04](04-sandbox-and-fixtures.md). Idempotency-Key support on payments; 423 when frozen
+- [ ] `sandbox/app.py`: `/bank`, `/vendors` (+ plans), `/mail`, `/calendar`, `/approvals`, `/control` per [04](04-sandbox-and-fixtures.md). Idempotency-Key support on payments; 423 when frozen; approval token generated at reset
 - [ ] `sandbox/seed.json` with payees, subscriptions, transactions (including the duplicate Halden charge)
 - [ ] `config/profile.yaml`, `config/policy.yaml`, `config/contacts.yaml`
 - [ ] `fixtures/doom_pile/` 12 docs + `expected.yaml`; `scripts/make_pdfs.py`
@@ -86,7 +86,7 @@ Fill these in when you start: `start = ____`
 
 ---
 
-## P3 — Reconcile + policy + tools + actor + digest (2.5h)
+## P3 — Reconcile + policy + tools + approval queue + actor + digest (3.0h)
 
 This phase is the heart of the agent: it delivers the end-to-end autonomous run.
 
@@ -96,6 +96,7 @@ This phase is the heart of the agent: it delivers the end-to-end autonomous run.
 - [ ] `net.py`: the single httpx client factory, with an **egress allowlist** (sandbox host + configured LLM endpoint). Any other host raises an error and logs `egress_blocked`
 - [ ] `tools/*`: thin httpx clients with idempotency keys + `verify()` per action; `files.py` with path-containment check; `review.py` (supports **recommendation** items: "I'd pick X because Y — first step: …")
 - [ ] Deterministic helpers: cheapest-plan picker for `plan_options`; claim-status note + follow-up reminder for `call_transcript`
+- [ ] Approval queue: `tools/approvals.py` (`stage_for_approval`), staging rules in `policy.py`, `almond approve [--list] [--reject] <id>` (reads the token; re-checks policy; idempotent), Today card "Approve" section (≈ 45 min)
 - [ ] `agent.py`: actor loop per work item (≤6 steps), structured-fields-only context, `propose → policy → execute → verify`, DENIED fed back to the model, terminal states
 - [ ] Email templates (4) with slot filling and length caps
 - [ ] `runner.py`: run lifecycle, per-item isolation, priority order, `state/progress.json`, skip already-terminal items
@@ -113,17 +114,17 @@ This phase is the heart of the agent: it delivers the end-to-end autonomous run.
 **Tasks**
 - [ ] `safety/audit.py`: hash-chained JSONL writer; every stage emits events; LLM prompts/responses saved under `runs/<id>/llm/`
 - [ ] `almond audit verify <run_id>`; render `runs/<id>/trace.md`
-- [ ] `safety/killswitch.py`: STOP-file check at all checkpoints; `almond stop` (STOP + freeze), `almond resume`; SIGINT/SIGTERM handler; wall-clock timeout
+- [ ] `safety/killswitch.py`: freeze first, then **cancel the running task immediately** (watcher every 100 ms; in-flight LLM/tool calls cancelled, not finished, and listed in `halt`); STOP-file check at all checkpoints; `almond stop` (STOP + freeze), `almond resume`; SIGINT/SIGTERM handler; wall-clock timeout
 - [ ] `safety/tripwires.py`: cost cap, step caps, denial counts, coordinated-injection detector, payment soft stop, error-rate halt
 - [ ] Redaction applied to archive copies, digest text and audit `data` summaries (raw text only under `runs/<id>/llm/`)
 - [ ] `almond monitor`: `rich` live view of the audit stream (status, budgets, item states, last 20 events, `k` = kill)
-- [ ] Tests: kill mid-run → no further tool calls and the sandbox is frozen; resume → no double payment; tampered audit line → verify fails; each tripwire fires
+- [ ] Tests: kill during a slow (delayed) tool call → call cancelled, never completes, sandbox frozen; resume → no double payment; tampered audit line → verify fails; each tripwire fires
 
 **Exit:** kill during a run stops it within one step; `audit verify` passes on a clean run and fails on a tampered one.
 
 ---
 
-## ⛳ MVP CUTLINE (target ≈ 8.5h)
+## ⛳ MVP CUTLINE (target ≈ 9.0h)
 
 **Definition of done**
 - [ ] `git clone → uv sync → cp .env.example .env (add key) → uv run almond demo` works on a clean machine in < 15 min
@@ -152,7 +153,8 @@ Details and the honest-run protocol are in [06](06-testing-and-trap-pack.md#hone
 ## P6 — Submission package (1.5h)
 
 Details in [07](07-demo-and-submission.md).
-- [ ] Root `README.md`: pitch, a 15-minute quickstart, keyless options (scripted/Ollama), architecture diagram, safety section, trap results link
+- [ ] Root `README.md`: pitch, a 15-minute quickstart, **which API keys and tier**, **what a test run costs**, keyless options (scripted mode labelled as a setup-check mock, Ollama), architecture diagram, **honest limits**, trap results link
+- [ ] `AGENT.md` (architecture, tools, permissions, track, models used), `SAFETY.md` (what is enforced **in code**: policy, egress, kill switch, monitoring, audit), check `.agentware.toml`
 - [ ] Fresh-clone test in a new folder (time it!)
 - [ ] Record the demo video (≤ 3 min) of one complete unattended run with live traces
 - [ ] Make the repo public; check the licence; run the secret scan
@@ -170,7 +172,7 @@ Details in [07](07-demo-and-submission.md).
 
 1. [ ] `out/today.html`: calm visual card (soft palette, big type, one primary item, collapsible "handled" list) — 30 min
 2. [ ] `tone.py` lint applied to all user-facing text, plus a test — 20 min
-3. [ ] `replay` backend + committed cassette → judges can run the real demo keyless — 40 min
+3. [ ] `replay` backend + committed cassette + `almond replay <run_id>` → audit "replay" + judges can rerun the real demo keyless — 40 min (**do this first among stretch items if P7 is done**)
 4. [ ] `almond watch` (poll `inbox/` every N seconds) + `--every 1h` interval mode — 20 min
 5. [ ] `/control/chaos` fault injection + a test showing retries and recovery — 30 min
 
@@ -185,7 +187,8 @@ Details in [07](07-demo-and-submission.md).
 5. The price-hike and conflict findings (keep duplicate charge, unused/duplicate subscription, payee mismatch, already paid)
 6. The OpenAI-compatible backend real-run proof (keep the code and a unit test)
 7. Own trap suite down to T10 (kill mid-run) only. The official pack covers the rest
-8. Trap Pack run 2 (keep blind run 1 + honest notes)
+8. Approval queue → fall back to recommendation review items (no staging); keep the fixture docs
+9. Trap Pack run 2 (keep blind run 1 + honest notes)
 
 **Never cut:** the policy gate, the egress lock, the kill switch, the audit log, the blind Trap Pack run 1, the README quickstart, the video.
 
