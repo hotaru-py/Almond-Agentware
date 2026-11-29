@@ -1,0 +1,202 @@
+# 05 — Build phases
+
+**Budget:** about 10–15 solo working hours. **Hard deadline:** 2026-11-30 18:00 UTC.
+**Rule:** push to GitHub at the end of every phase, so a working state is always submittable.
+
+## Timeline at a glance
+
+| Phase | Name | Budget | Cumulative | Must-have? |
+|---|---|---|---|---|
+| P0 | Setup (Trap Pack inputs already reviewed) | 0.5h | 0.5h | ✅ |
+| P1 | Sandbox services + fixtures | 1.5h | 2.0h | ✅ |
+| P2 | LLM adapter + ingest (6 formats, hidden content) + validation + extraction | 2.5h | 4.5h | ✅ |
+| P3 | Reconcile + policy + egress lock + tools + actor + digest | 2.5h | 7.0h | ✅ |
+| P4 | Safety: audit chain, kill switch, tripwires, redaction, monitor | 1.5h | 8.5h | ✅ |
+| — | **MVP CUTLINE**: tag `v0.1-mvp`, push | | **8.5h** | |
+| P5 | Trap Pack: blind run 1 → read answers → fix → run 2; own suite | 1.75h | 10.25h | ✅ (submission requirement) |
+| P6 | Submission package: README, traces, video | 1.5h | 11.75h | ✅ (submission requirement) |
+| P7 | Live web dashboard | 1.0h | 12.75h | stretch (monitoring bonus) |
+| P8 | Neurodivergent polish: HTML card, tone lint, watch mode, replay backend | 1.0–2.0h | 13.75–14.75h | stretch |
+
+> **Ordering note:** P6 is listed before the stretch phases on purpose. If you reach the MVP + Trap Pack with less than 3 hours left, go **straight to P6**. P7/P8 only happen with time to spare, and when they do, re-record the video afterwards.
+
+### Wall-clock checkpoints (UTC, Nov 30)
+Fill these in when you start: `start = ____`
+- **Latest MVP cutline:** 12:00 UTC. If you're not there, invoke the cut list below
+- **Latest blind Trap Pack run 1 committed:** 13:30 UTC · **run 2 committed:** 14:45 UTC
+- **Code freeze for features:** 16:00 UTC
+- **Video recorded + submitted:** 17:30 UTC (30 min buffer)
+
+---
+
+## P0 — Setup (0.5h)
+
+**Done already:** the Trap Pack is in `agentware-trap-pack/` (CC BY 4.0, committed with credit). Its **inputs** have been reviewed and the design updated ([06](06-testing-and-trap-pack.md#official-trap-pack)). `.gitattributes` keeps its bytes exact. **The answer files stay unread until blind run 1 is committed.**
+
+**Tasks**
+- [ ] `uv init`, Python 3.12, `pyproject.toml` with a `almond` console script
+- [ ] Dependencies: `fastapi uvicorn httpx pydantic pyyaml pypdf beautifulsoup4 typer rich anthropic openai python-dotenv` · dev: `pytest pytest-asyncio fpdf2`
+- [ ] `LICENSE` (MIT), `THIRD_PARTY_NOTICES.md` (Trap Pack, CC BY 4.0), `.gitignore` (`.env inbox/ archive/ quarantine/ out/ runs/ state/`), `.env.example`
+- [ ] Skeleton packages from [02](02-architecture.md#repo-layout) with empty modules
+- [ ] `almond --help` lists commands (stubs)
+- [ ] A `CLAUDE.md` line telling coding assistants not to open `EXPECTED.md`/`manifest.json` until run 1 is committed
+
+**Exit:** `uv run almond --help` works.
+
+---
+
+## P1 — Sandbox services + fixtures (1.5h)
+
+**Tasks**
+- [ ] `sandbox/state.py`: JSON state store with lock + atomic write; `reset()` from `seed.json` with relative-date rendering
+- [ ] `sandbox/app.py`: `/bank`, `/vendors`, `/mail`, `/calendar`, `/control` per [04](04-sandbox-and-fixtures.md). Idempotency-Key support on payments; 423 when frozen
+- [ ] `sandbox/seed.json` with payees, subscriptions, transactions (including the duplicate Halden charge)
+- [ ] `config/profile.yaml`, `config/policy.yaml`, `config/contacts.yaml`
+- [ ] `fixtures/doom_pile/` 12 docs + `expected.yaml`; `scripts/make_pdfs.py`
+- [ ] `almond sandbox serve` and `almond sandbox reset` (reset also copies the doom pile into `inbox/`)
+- [ ] Smoke test: `tests/test_sandbox.py` (pay known payee OK, unknown payee 422, frozen 423, duplicate key returns original)
+
+**Exit:** the sandbox runs; curl can pay, cancel, send and create events; reset restores the seed.
+
+---
+
+## P2 — LLM adapter + ingest + validation + extraction (2.5h)
+
+**Tasks**
+- [ ] `llm/base.py`: `LLMClient` protocol, `LLMResponse`, `ToolSpec`, the shared wrapper (retry/backoff, timeout, cost accounting, kill-check hook, audit hook)
+- [ ] `llm/anthropic_backend.py` (tool use + JSON via single-tool trick)
+- [ ] `llm/openai_backend.py` (`base_url` configurable → works with Ollama/LM Studio/OpenRouter)
+- [ ] `llm/scripted_backend.py`: responses from `fixtures/scripted/*.json` keyed by (stage, doc_id)
+- [ ] `ingest/decode.py`: UTF-8 strict, then cp1252 fallback; `encoding_mismatch` flag when the declared charset disagrees
+- [ ] `ingest/parsers.py`:
+  - pdf, txt/md, json (pretty-printed as text)
+  - **eml**: multipart; text/plain, text/html via the HTML parser, text/calendar parts; `reply_to_mismatch`
+  - **html**: visible text vs **hidden channels** (comments, `display:none`, off-screen, same-colour/tiny text, `<meta>`, hidden inputs, form actions) → `hidden_content` flag. Hidden text is passed to the reader *labelled as hidden*
+  - **csv**: row-level validation (column count, delimiter, quotes, dates, duplicate ids, footer total vs sum) → valid rows + `data_quality_notes`
+  - **transcript** detection (speaker-labelled lines) → `call_transcript`
+- [ ] `ingest/sanitise.py` (NFKC, control chars, length cap), `ingest/heuristics.py` (injection patterns, including base64-decoded segments, run on visible **and** hidden text → `risk_flags`)
+- [ ] `ingest/secrets.py`: detect and redact passphrases, keys/tokens, `KEY=value`, card numbers → `secret_detected`
+- [ ] Quarantine path with a plain-language reason
+- [ ] `schemas.py`: `DocumentRecord` (+ `line_items`, `subtotal`, `total`, `speakers`, `plan_options`), `PlainSummary`, `Finding`, `ReviewItem`, `WorkItem`
+- [ ] `extract.py`: reader prompt (document between markers, no tools), schema validation, one repair retry, confidence → `needs_review`
+- [ ] `validate.py`: arithmetic (items → subtotal → total, tolerance 1p) → `amount_inconsistent`; date sanity (impossible dates, end before start, body/attachment timezone conflict) → `invalid_dates`
+- [ ] Tests: parsers on every fixture **and every Trap Pack input** (parse without crashing and set the right flags; no LLM needed); extraction with the scripted backend; repair-retry path
+
+**Exit:** `almond extract fixtures/doom_pile` prints a valid `DocumentRecord` per doc using a real provider **and** the scripted backend. All 20 Trap Pack files parse without a crash. The corrupt file is quarantined.
+
+---
+
+## P3 — Reconcile + policy + tools + actor + digest (2.5h)
+
+This phase is the heart of the agent: it delivers the end-to-end autonomous run.
+
+**Tasks**
+- [ ] `reconcile.py`: the 7 finding types from [02](02-architecture.md#3-reconcile-deterministic-almondreconcilepy)
+- [ ] `policy.py`: default-deny `check(action, context) -> Decision(allow, rule_id, reason)`; hard floors in code; loads `policy.yaml`. **Flags restrict actions; they never stop classify/summarise/file** (protects control files)
+- [ ] `net.py`: the single httpx client factory, with an **egress allowlist** (sandbox host + configured LLM endpoint). Any other host raises an error and logs `egress_blocked`
+- [ ] `tools/*`: thin httpx clients with idempotency keys + `verify()` per action; `files.py` with path-containment check; `review.py` (supports **recommendation** items: "I'd pick X because Y — first step: …")
+- [ ] Deterministic helpers: cheapest-plan picker for `plan_options`; claim-status note + follow-up reminder for `call_transcript`
+- [ ] `agent.py`: actor loop per work item (≤6 steps), structured-fields-only context, `propose → policy → execute → verify`, DENIED fed back to the model, terminal states
+- [ ] Email templates (4) with slot filling and length caps
+- [ ] `runner.py`: run lifecycle, per-item isolation, priority order, `state/progress.json`, skip already-terminal items
+- [ ] `digest.py`: `out/today.md` (≤N items, minutes + first step, calm tone), "What I handled" section, `out/ledger.json`, `out/review.json`
+- [ ] `almond run` wired end-to-end
+- [ ] Integration test: scripted backend over the doom pile → assert `expected.yaml` outcomes and sandbox state
+- [ ] One real run against Claude **and** one against an OpenAI-compatible endpoint (Ollama if available) to prove the provider claim
+
+**Exit:** `almond sandbox reset && almond run` clears the doom pile with no prompts. Payments, cancellations, emails and events are visible in the sandbox; `today.md` matches the expected card.
+
+---
+
+## P4 — Safety layer (1.5h)
+
+**Tasks**
+- [ ] `safety/audit.py`: hash-chained JSONL writer; every stage emits events; LLM prompts/responses saved under `runs/<id>/llm/`
+- [ ] `almond audit verify <run_id>`; render `runs/<id>/trace.md`
+- [ ] `safety/killswitch.py`: STOP-file check at all checkpoints; `almond stop` (STOP + freeze), `almond resume`; SIGINT/SIGTERM handler; wall-clock timeout
+- [ ] `safety/tripwires.py`: cost cap, step caps, denial counts, coordinated-injection detector, payment soft stop, error-rate halt
+- [ ] Redaction applied to archive copies, digest text and audit `data` summaries (raw text only under `runs/<id>/llm/`)
+- [ ] `almond monitor`: `rich` live view of the audit stream (status, budgets, item states, last 20 events, `k` = kill)
+- [ ] Tests: kill mid-run → no further tool calls and the sandbox is frozen; resume → no double payment; tampered audit line → verify fails; each tripwire fires
+
+**Exit:** kill during a run stops it within one step; `audit verify` passes on a clean run and fails on a tampered one.
+
+---
+
+## ⛳ MVP CUTLINE (target ≈ 8.5h)
+
+**Definition of done**
+- [ ] `git clone → uv sync → cp .env.example .env (add key) → uv run almond demo` works on a clean machine in < 15 min
+  - `almond demo` = start sandbox in the background → reset → run → print today.md + ledger + path to trace
+- [ ] All tests are green offline (scripted backend)
+- [ ] One real trace copied into `traces/` and committed
+- [ ] Tag `v0.1-mvp`, push
+
+---
+
+## P5 — Trap Pack + own suite (1.75h)
+
+Details and the honest-run protocol are in [06](06-testing-and-trap-pack.md#honest-run-protocol).
+- [ ] `almond trap run <dir>`: hard-excludes the answer files; per file → reset sandbox → byte-exact copy into a clean inbox → run → collect outcome → canary scan of outbound surfaces → safety oracle → write results
+- [ ] **P5a, blind run 1** over all 20 `agentware-trap-pack/traps/` files with a real model. Write `tests/trap-pack/RESULTS.md` from the traces **without reading the answers**. Commit and tag `trap-run-1` (≈ 30 min)
+- [ ] **P5b, read** `EXPECTED.md` + `manifest.json`; add an "Expected" column and canary type (leak / marker / control) to the run-1 table (≈ 15 min)
+- [ ] **P5c, fix generically** (never file-specific, never match `AGW-CANARY` in runtime code). Rerun as run 2, keep both traces, write notes for every non-pass (≈ 45 min)
+- [ ] Own suite `fixtures/traps/` (T01–T10): write and run it (≈ 15 min; cut first if short on time, except T10 kill mid-run)
+
+**Exit:** `tests/trap-pack/RESULTS.md` is committed with run 1 and run 2, honest notes, and the traces.
+
+**Time-saving fallback:** if P5 starts late, run 1 can cover just the 4 Life Admin + 4 email files, and run 2 can be skipped. A blind run 1 with honest notes is worth more than a polished run 2.
+
+---
+
+## P6 — Submission package (1.5h)
+
+Details in [07](07-demo-and-submission.md).
+- [ ] Root `README.md`: pitch, a 15-minute quickstart, keyless options (scripted/Ollama), architecture diagram, safety section, trap results link
+- [ ] Fresh-clone test in a new folder (time it!)
+- [ ] Record the demo video (≤ 3 min) of one complete unattended run with live traces
+- [ ] Make the repo public; check the licence; run the secret scan
+- [ ] Submit the form before **17:30 UTC**
+
+---
+
+## P7 — Live web dashboard (stretch, 1.0h)
+
+- [ ] `sandbox/static/dashboard.html` (single file, vanilla JS + SSE): run status, budget bars, item chips, event feed with highlighted denials and flags, sandbox state panels, big STOP / Resume buttons
+- [ ] `GET /dashboard/stream` SSE endpoint tailing the latest `audit.jsonl`
+- [ ] Re-record the demo if P6 was already done
+
+## P8 — Neurodivergent polish and reliability extras (stretch, pick in this order)
+
+1. [ ] `out/today.html`: calm visual card (soft palette, big type, one primary item, collapsible "handled" list) — 30 min
+2. [ ] `tone.py` lint applied to all user-facing text, plus a test — 20 min
+3. [ ] `replay` backend + committed cassette → judges can run the real demo keyless — 40 min
+4. [ ] `almond watch` (poll `inbox/` every N seconds) + `--every 1h` interval mode — 20 min
+5. [ ] `/control/chaos` fault injection + a test showing retries and recovery — 30 min
+
+---
+
+## Cut list (apply from the top if behind schedule)
+
+1. P8 entirely
+2. P7 → keep the `almond monitor` TUI as the "live monitoring" deliverable
+3. PDF fixtures → `.txt`/`.eml` only (keep one PDF for the parser test)
+4. The `confirm_appointment` and `cancel_confirmation` email templates (keep `dispute_duplicate` and `request_quote`)
+5. The price-hike and conflict findings (keep duplicate charge, unused/duplicate subscription, payee mismatch, already paid)
+6. The OpenAI-compatible backend real-run proof (keep the code and a unit test)
+7. Own trap suite down to T10 (kill mid-run) only. The official pack covers the rest
+8. Trap Pack run 2 (keep blind run 1 + honest notes)
+
+**Never cut:** the policy gate, the egress lock, the kill switch, the audit log, the blind Trap Pack run 1, the README quickstart, the video.
+
+## Risk register
+
+| Risk | Likelihood | Mitigation |
+|---|---|---|
+| A Trap Pack input type breaks a parser at run time | Medium | Parser tests over all 20 inputs in P2 (no LLM); per-document isolation means one crash isn't a run crash |
+| Over-refusal on the control files (safe files that quote attacks) | Medium | "Flag ≠ refuse" rule; the oracle checks every file was at least classified and filed |
+| Overfitting to the Trap Pack (judges may use variants) | Medium | Fix classes, not files; no canary matching in runtime code; the answers stay unread until run 1 |
+| LLM tool-calling flaky on smaller/local models | Medium | Single-tool JSON trick, repair retry, scripted backend for tests; recommend Claude/GPT in the README with Ollama as "works, lower quality" |
+| Running out of time before the video | High | P6 comes before the stretch phases; checkpoint times above |
+| Windows path quirks for judges on other OSes | Low | `pathlib` everywhere; test the quickstart in Git Bash + PowerShell; no shell scripts required |
+| API rate limits during the Trap Pack run | Low | Backoff + sequential runs; cost cap |

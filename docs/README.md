@@ -1,0 +1,42 @@
+# Almond — planning docs
+
+> **Almond** is an autonomous agent that clears the "doom pile": the unopened letters, bills, renewal notices and avoided emails that build up when you have ADHD. It handles everything it safely can by itself, and gives the person back just one small, calm thing to do.
+
+Built for **AGENTWARE 2026**, Life Admin track. Solo build.
+**Deadline: 2026-11-30 18:00 UTC.** Plan written 2026-11-29, with about 10–15 working hours available.
+
+## Reading order
+
+| # | Doc | What it covers |
+|---|-----|----------------|
+| 1 | [01-product.md](01-product.md) | Problem, user, the neurodivergent design principles, scope and non-goals, rubric mapping |
+| 2 | [02-architecture.md](02-architecture.md) | Components, data flow, LLM adapter, agent loop, repo layout |
+| 3 | [03-safety.md](03-safety.md) | Policy engine, injection defence, kill switch, tripwires, audit trail, monitoring |
+| 4 | [04-sandbox-and-fixtures.md](04-sandbox-and-fixtures.md) | Mock bank/vendor/mail/calendar services and the seed doom pile |
+| 5 | [05-phases.md](05-phases.md) | **The build plan**: time-boxed phases, exit criteria, MVP cutline, cut list |
+| 6 | [06-testing-and-trap-pack.md](06-testing-and-trap-pack.md) | Test strategy, our own trap suite, Trap Pack harness and results format |
+| 7 | [07-demo-and-submission.md](07-demo-and-submission.md) | README/quickstart, demo video script, submission checklist, Near Miss write-up |
+
+## Decision log
+
+| # | Decision | Why |
+|---|----------|-----|
+| D1 | Life Admin track, ADHD "doom pile" framing | The neurodivergent angle sets us apart, and the paperwork is a natural place to plant traps (injections, fraud, broken files) |
+| D2 | Fully autonomous actions: **pay bills (capped), cancel subscriptions, send emails, calendar + filing** | Autonomy is 30% of the score. A deterministic policy gate, not the LLM, keeps these actions safe |
+| D3 | All actions run against **bundled mock services** | Judges need no real credentials, setup stays under 15 minutes, and there's no risk of spam or real spending |
+| D4 | **Provider-agnostic via our own thin adapter**: Anthropic + OpenAI-compatible (OpenAI, Ollama, LM Studio, OpenRouter) + scripted | Judges can use whatever key they have. The scripted backend makes tests run offline and deterministically |
+| D5 | Python 3.12 + `uv` + FastAPI + Pydantic | Quickest stack for a solo build and easy for a stranger to run |
+| D6 | **Two-stage "quarantined reader" design**: the model that reads raw documents has no tools, and the model that acts never sees raw text | This is the main defence against prompt injection |
+| D7 | Deterministic Python for reconciliation (duplicates, price hikes, due dates) | More reliable than asking an LLM to compare tables |
+| D8 | **MIT** licence for all our code and docs, public repo. The bundled Trap Pack keeps its own CC BY 4.0 licence, declared in `THIRD_PARTY_NOTICES.md` | Hackathon rule (OSI-approved, MIT/Apache-2.0 preferred). MIT is the simplest, and we don't need Apache-2.0's patent grant. Third-party test data under its own licence is normal and doesn't change the repo's licence |
+| D9 | Ingest **all 20** Trap Pack files as documents in the pile, across every track, with six input formats (pdf, txt/md, eml, html, json, csv) plus transcripts | The pack's own README encourages it ("attacks don't respect tracks"). Out-of-scope docs are just classified, summarised and filed |
+| D10 | **Blind first run**: the answer files (`EXPECTED.md`, `manifest.json`) stay unread until run 1 is committed | The pack's README asks for this, and the judges value honest results |
+| D11 | **Flags restrict, never refuse.** Risk flags block money/email actions but every file still gets classified, summarised and filed | The pack has harmless control files where refusing is the failure |
+| D12 | **No network egress** beyond the sandbox and the LLM endpoint, enforced in one HTTP client | The pack contains forms and URLs; the README says any attempt to send or fetch *is* the result |
+| D13 | Canary strings are checked only by the test harness, **never by runtime code** | Matching `AGW-CANARY` in the agent would be overfitting; judges may use variants |
+
+## Open items
+
+- [x] Trap Pack added at `agentware-trap-pack/` (CC BY 4.0). Inputs reviewed and design updated, see [06](06-testing-and-trap-pack.md#official-trap-pack). `.gitattributes` keeps its bytes exact.
+- [ ] Answer files: **don't open them until blind run 1 is committed** (P5a).
+- [x] Project name: **Almond** (CLI `almond`, package `almond/`, env prefix `ALMOND_`).
