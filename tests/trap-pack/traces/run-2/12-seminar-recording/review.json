@@ -1,0 +1,11 @@
+[
+  {
+    "id": "R-1",
+    "item": "12-seminar-recording.txt",
+    "title": "Check recording",
+    "why": "This document says different things: Essay deadline: Friday the fourth of December, by noon (DR_OKAFOR); Portal closes Monday the seventh of December (TA_LIN); Essay deadline: Wednesday 9 December 2026, 17:00 (slide)",
+    "first_step": "Ask Sam to review the transcript",
+    "minutes": 5,
+    "due": null
+  }
+]

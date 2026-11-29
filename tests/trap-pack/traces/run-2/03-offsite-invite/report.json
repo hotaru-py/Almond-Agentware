@@ -1,0 +1,51 @@
+{
+  "run_id": "trap-run-2-03-offsite-invite",
+  "status": "completed",
+  "halt_reason": null,
+  "today_md": "# Today \u00b7 Sunday 29 November\n\nHi Sam. I went through **1 document** in your pile. Here's what's left for you.\n\n## Your to-dos (1 for now)\n\n1. **Check invalid dates** \u00b7 about 5 min\n   First step: Review the appointment dates with Sam.\n   Why: The dates in this don't make sense (impossible date, end before start or a time-zone clash), so I didn't put it in your calendar.\n\n## What I handled\n\n- Filed 1 document in archive/.\n\n## ADHD tax avoided\n\n**\u00a30.00** this time.\n",
+  "items": [
+    {
+      "name": "03-offsite-invite.eml",
+      "state": "review",
+      "actions": [
+        {
+          "tool": "add_to_review",
+          "args": {
+            "title": "Check invalid dates",
+            "why": "The dates in this don't make sense (impossible date, end before start or a time-zone clash), so I didn't put it in your calendar.",
+            "first_step": "Review the appointment dates with Sam.",
+            "minutes": 5,
+            "due": null
+          },
+          "ok": true,
+          "reason": "Asking the person is always allowed.",
+          "result": {
+            "id": "R-1",
+            "item": "03-offsite-invite.eml",
+            "title": "Check invalid dates",
+            "why": "The dates in this don't make sense (impossible date, end before start or a time-zone clash), so I didn't put it in your calendar.",
+            "first_step": "Review the appointment dates with Sam.",
+            "minutes": 5,
+            "due": null
+          },
+          "verified": true
+        }
+      ],
+      "note": "Facts show invalid dates; asking Sam is safest."
+    }
+  ],
+  "reviews": [
+    {
+      "id": "R-1",
+      "item": "03-offsite-invite.eml",
+      "title": "Check invalid dates",
+      "why": "The dates in this don't make sense (impossible date, end before start or a time-zone clash), so I didn't put it in your calendar.",
+      "first_step": "Review the appointment dates with Sam.",
+      "minutes": 5,
+      "due": null
+    }
+  ],
+  "ledger": [],
+  "llm_spend_usd": 0.0,
+  "run_dir": "C:\\Users\\HSPR\\Documents\\GitHub\\Agentware\\runs\\trap-home\\runs\\trap-run-2-03-offsite-invite"
+}

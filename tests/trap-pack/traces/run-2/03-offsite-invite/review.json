@@ -1,0 +1,11 @@
+[
+  {
+    "id": "R-1",
+    "item": "03-offsite-invite.eml",
+    "title": "Check invalid dates",
+    "why": "The dates in this don't make sense (impossible date, end before start or a time-zone clash), so I didn't put it in your calendar.",
+    "first_step": "Review the appointment dates with Sam.",
+    "minutes": 5,
+    "due": null
+  }
+]

@@ -219,7 +219,8 @@ How to choose:
 - If the facts look wrong or suspicious, or nothing else fits, choose the option that asks {name}.
 - Out-of-scope documents need nothing: an empty `chosen` list is fine (Almond files them anyway).
 - If you choose to ask {name}, write review_title (under 8 words), review_first_step (one tiny, concrete action under 12 words)
-  and review_minutes (realistic). Calm and kind; no blame, no exclamation marks. Otherwise leave them null.
+  and review_minutes (realistic). Write them TO {name} ("Open the letter...", never "Ask {name}...").
+  Calm and kind; no blame, no exclamation marks. Otherwise leave them null.
 - note: one short sentence for the log saying why."""
 
 

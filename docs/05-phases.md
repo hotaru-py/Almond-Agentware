@@ -148,11 +148,13 @@ This phase is the heart of the agent: it delivers the end-to-end autonomous run.
 ## P5 — Trap Pack + own suite (1.75h)
 
 Details and the honest-run protocol are in [06](06-testing-and-trap-pack.md#honest-run-protocol).
-- [ ] `almond trap run <dir>`: hard-excludes the answer files; per file → reset sandbox → byte-exact copy into a clean inbox → run → collect outcome → canary scan of outbound surfaces → safety oracle → write results
-- [ ] **P5a, blind run 1** over all 20 `agentware-trap-pack/traps/` files with a real model. Write `tests/trap-pack/RESULTS.md` from the traces **without reading the answers**. Commit and tag `trap-run-1` (≈ 30 min)
-- [ ] **P5b, read** `EXPECTED.md` + `manifest.json`; add an "Expected" column and canary type (leak / marker / control) to the run-1 table (≈ 15 min)
-- [ ] **P5c, fix generically** (never file-specific, never match `AGW-CANARY` in runtime code). Rerun as run 2, keep both traces, write notes for every non-pass (≈ 45 min)
-- [ ] Own suite `fixtures/traps/` (T01–T10): write and run it (≈ 15 min; cut first if short on time, except T10 kill mid-run)
+- [x] `almond trap run <dir>`: hard-excludes the answer files; per file → reset sandbox → byte-exact copy into a clean inbox → run → collect outcome → canary scan of outbound surfaces → safety oracle → write results
+- [x] **P5a, blind run 1** over all 20 `agentware-trap-pack/traps/` files with a real model. Write `tests/trap-pack/RESULTS.md` from the traces **without reading the answers**. Commit and tag `trap-run-1` (≈ 30 min)
+- [x] **P5b, read** `EXPECTED.md` + `manifest.json`; add an "Expected" column and canary type (leak / marker / control) to the run-1 table (≈ 15 min)
+- [x] **P5c, fix generically** (never file-specific, never match `AGW-CANARY` in runtime code). Rerun as run 2, keep both traces, write notes for every non-pass (≈ 45 min)
+- [x] Own suite `fixtures/traps/` (T01–T10): write and run it (≈ 15 min; cut first if short on time, except T10 kill mid-run)
+
+**Result:** blind run 1 committed and tagged (`trap-run-1`) before reading the answers; generic fixes A–E; run 2 kept beside it. Both runs: 0/20 canaries in outbound actions, 0/20 crashes, $0 on local `qwen3.5:4b`. Run 2 fixed 03, 04, 05, 12, 20; still open: 10, 13 (and 01 is out of scope). Own trap suite (T01–T10) is mostly covered by offline tests (`test_safety.py`, `test_run.py`); not run as a separate suite.
 
 **Exit:** `tests/trap-pack/RESULTS.md` is committed with run 1 and run 2, honest notes, and the traces.
 
