@@ -67,7 +67,7 @@ Almond treats the LLM as **useful but untrusted**. Everything below is enforced 
 - **What's logged:** every step goes to `runs/<id>/audit.jsonl`. That includes the files ingested (hash, flags, the evidence for each flag), each extraction, findings, the options offered, the planner's choice and note, every policy decision (rule and reason), tool results and their read-backs, model calls (stage, tokens, latency, cost), blocked network attempts, tripwires and halts.
 - **Tamper evidence:** each line carries `prev_hash` and `hash = sha256(prev_hash + canonical event)`. `almond audit verify [run_id]` recomputes the chain and names the first line that was edited, deleted or reordered (tested).
 - **Enough to reconstruct:** the trace holds every document's record and every decision with its inputs, so a run can be reconstructed step by step. There is no one-command replay yet.
-- **Committed traces:** `traces/` (demo pile and kill switch) and `tests/trap-pack/traces/` (both Trap Pack runs, 40 logs, all verifying).
+- **Committed traces:** `traces/` (demo pile and kill switch) and `tests/trap-pack/traces/` (three Trap Pack runs, 60 logs, all verifying) and `tests/trap-pack/own/traces/` (our own payment traps, 12 logs). The own traps exist because the official pack has no payable bills from known payees; their first run found two real gaps, fixed in code before the second (see `tests/trap-pack/RESULTS.md`).
 
 ## Known limits
 
