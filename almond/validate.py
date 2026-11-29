@@ -187,6 +187,37 @@ def check_grounding(rec: DocumentRecord, doc_text: str) -> tuple[set[str], list[
     return flags, notes
 
 
+_LATE_CUE = re.compile(r"\b(late (?:payment )?(?:fee|charge|penalty)|(?:fee|charge|penalty) (?:for|on) late|"
+                       r"after the (?:due|payment) date|if (?:you pay |paid |payment is )?late|overdue (?:fee|charge))", re.I)
+_FEE_AMOUNT = re.compile(r"[£$€]\s*(\d[\d,]*(?:\.\d{2})?)(?!\s*%)")
+
+
+def late_fee_in(text: str) -> Optional[float]:
+    """The late fee printed in the document: the single amount in a sentence that says it's charged for
+    paying late. None if there is no such sentence, or if it's ambiguous."""
+    found = set()
+    for sentence in re.split(r"(?<=[.!?])\s+|\n+", text):
+        if _LATE_CUE.search(sentence):
+            amounts = {float(a.replace(",", "")) for a in _FEE_AMOUNT.findall(sentence)}
+            if len(amounts) == 1:
+                found |= amounts
+    return found.pop() if len(found) == 1 else None
+
+
+def ground_late_fee(rec: DocumentRecord, doc_text: str) -> list[str]:
+    """The late fee only feeds the ledger ("ADHD tax avoided"), so it's checked against the text by code:
+    a model value that isn't printed next to late-payment wording is dropped, and a missed one is filled in."""
+    printed = late_fee_in(doc_text) if rec.doc_type == "bill" else None
+    if printed is not None and any(v is not None and abs(printed - v) <= TOL for v in (rec.amount_due, rec.total)):
+        printed = None  # "pay £86.40 by Friday to avoid a late fee": that's the bill, not the fee
+    if rec.late_fee is not None and (printed is None or abs(rec.late_fee - printed) > TOL):
+        rec.late_fee = None
+        return ["I couldn't find the late fee printed in the document, so I left it out of the savings."]
+    if rec.late_fee is None and printed is not None:
+        rec.late_fee = printed
+    return []
+
+
 _MONEY = r"(-?)\s*[£$€]?\s*(-?[\d,]+\.\d{2})"
 _SUBTOTAL_LINE = re.compile(rf"(?im)^\s*sub-?total\b[^\n]*?{_MONEY}\s*$")
 _TAX_LINE = re.compile(rf"(?im)^\s*(?:vat|tax|sales tax|gst)\b[^\n]*?{_MONEY}\s*$")

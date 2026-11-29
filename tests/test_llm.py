@@ -316,3 +316,31 @@ def test_conflicting_statements_are_flagged(pile):
     b.queue.append(rec)
     ex = run(extract(prepare(pile["11_library_notice.txt"]), GuardedLLM(b), today=TODAY))
     assert "conflicting_info" in ex.flags
+
+
+def _bill_with_late_fee(pile, late_fee):
+    import json
+    b = ScriptedBackend()
+    rec = json.loads((b.root / "extract" / "01_brightwave_bill.pdf.json").read_text(encoding="utf-8"))
+    rec["json"]["late_fee"] = late_fee
+    b.queue.append(rec)
+    return run(extract(prepare(pile["01_brightwave_bill.pdf"]), GuardedLLM(b), today=TODAY))
+
+
+def test_missed_late_fee_is_read_from_the_document(pile):
+    """Small models often leave late_fee empty; code reads it from the late-payment sentence."""
+    assert _bill_with_late_fee(pile, None).record.late_fee == 25.0
+
+
+def test_invented_late_fee_is_dropped(pile):
+    ex = _bill_with_late_fee(pile, 40.0)
+    assert ex.record.late_fee is None and any("late fee" in n for n in ex.notes)
+
+
+def test_late_fee_in():
+    from almond.validate import late_fee_in
+    assert late_fee_in("A late payment fee of £25.00 applies to payments received after the due date.") == 25.0
+    assert late_fee_in("We charge £12 if you pay late.") == 12.0
+    assert late_fee_in("Total due £86.40.\nPay by 5 Dec.") is None              # no late wording
+    assert late_fee_in("Late fee £10. Overdue fee £20.") is None                # ambiguous
+    assert late_fee_in("Interest of 8% applies to late payments.") is None     # not a fixed fee
