@@ -11,7 +11,7 @@ import asyncio
 import json
 import os
 from dataclasses import asdict, dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Optional
 
@@ -235,13 +235,20 @@ async def run_once(paths: Paths, settings: Settings, *, llm: Optional[GuardedLLM
             await work_task
         except (asyncio.CancelledError, Exception):  # noqa: BLE001 - we're stopping on purpose
             pass
+        timing = {}
         if watch_task in done:
             halted = f"the kill switch was pressed ({watch_task.result()})"
+            pressed = killswitch.pressed_at(watch_task.result())
+            if pressed:
+                stopped = datetime.now(timezone.utc)
+                timing = {"stop_pressed_at": pressed.isoformat(timespec="milliseconds"),
+                          "stopped_at": stopped.isoformat(timespec="milliseconds"),
+                          "press_to_stopped_ms": round((stopped - pressed).total_seconds() * 1000)}
         else:
             watch_task.cancel()
             halted = f"the run hit its {max_s:.0f}-second time limit"
         audit.emit("halt", reason=halted, cancelled_in_flight=cancelled_step,
-                   note="the in-flight step was cancelled, not finished")
+                   note="the in-flight step was cancelled, not finished", **timing)
 
     try:
         approvals = await sandbox.approvals()

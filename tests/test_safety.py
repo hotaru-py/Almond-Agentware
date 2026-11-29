@@ -45,8 +45,12 @@ def env(tmp_path, monkeypatch):
 class SlowPlanner(ScriptedBackend):
     """Hangs on its first planning call, like a stuck model."""
 
+    planning: "asyncio.Event | None" = None
+
     async def complete(self, **kw):
         if (kw.get("meta") or {}).get("stage") == "plan":
+            if self.planning:
+                self.planning.set()
             await asyncio.sleep(60)
         return await super().complete(**kw)
 
@@ -64,23 +68,29 @@ def test_kill_switch_cancels_in_flight_call(env):
 
     async def scenario():
         async def press_after(delay):
+            await asyncio.wait_for(planner.planning.wait(), 30)  # the model call is now hung, mid-flight
             await asyncio.sleep(delay)
             with __import__("sandbox.state", fromlist=["transaction"]).transaction(paths) as data:  # K2: freeze
                 data["runtime"]["frozen"] = True
-            paths.stop_file.write_text("pressed in test", encoding="utf-8")  # K1: STOP
+            from datetime import timezone
+            stamp = datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+            paths.stop_file.write_text(f"{stamp} pressed in test", encoding="utf-8")  # K1: STOP, as `almond stop` writes it
 
-        presser = asyncio.create_task(press_after(1.0))
+        planner = SlowPlanner()
+        planner.planning = asyncio.Event()
+        presser = asyncio.create_task(press_after(0.5))
         t0 = time.perf_counter()
-        report = await runner_mod.run_once(paths, settings(), llm=GuardedLLM(SlowPlanner()), run_id="kill",
+        report = await runner_mod.run_once(paths, settings(), llm=GuardedLLM(planner), run_id="kill",
                                            now=datetime(2026, 12, 1, 9))
         await presser
         return report, time.perf_counter() - t0
 
     report, elapsed = asyncio.run(scenario())
     assert report.status == "halted" and "kill switch" in report.halt_reason
-    assert elapsed < 5, f"took {elapsed:.1f}s to stop"  # did not wait for the 60 s call to finish
+    assert elapsed < 30, f"took {elapsed:.1f}s to stop"  # did not wait for the 60 s call to finish
     halt = next(e for e in _events(paths, "kill") if e["type"] == "halt")
     assert "planning" in halt["data"]["cancelled_in_flight"] and "cancelled, not finished" in halt["data"]["note"]
+    assert 0 <= halt["data"]["press_to_stopped_ms"] < 1000  # watcher polls every 100 ms, then cancels
     assert _state(paths)["payments"] == [] and _state(paths)["runtime"]["frozen"] is True
     ok, msg = verify(paths.runs / "kill" / "audit.jsonl")
     assert ok, msg

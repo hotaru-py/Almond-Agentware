@@ -9,7 +9,7 @@ Resuming is a human decision: it needs the approval token the agent never holds.
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 
 import httpx
@@ -26,7 +26,9 @@ def stop(paths: Paths, sandbox_url: str, reason: str = "kill switch pressed") ->
     except httpx.HTTPError:
         pass  # the STOP file still stops the agent even if the sandbox is unreachable
     paths.state.mkdir(parents=True, exist_ok=True)
-    paths.stop_file.write_text(f"{datetime.now().isoformat(timespec='seconds')} {reason}\n", encoding="utf-8")
+    # The timestamp (UTC, ms) lets the run record how long it took from the press to everything being stopped.
+    paths.stop_file.write_text(f"{datetime.now(timezone.utc).isoformat(timespec='milliseconds')} {reason}\n",
+                               encoding="utf-8")
     return {"frozen": frozen, "stop_file": str(paths.stop_file)}
 
 
@@ -40,6 +42,15 @@ def resume(paths: Paths, sandbox_url: str, token: Optional[str]) -> dict:
             pass
     paths.stop_file.unlink(missing_ok=True)
     return {"unfrozen": unfrozen, "stop_file_removed": True}
+
+
+def pressed_at(stop_text: str) -> Optional[datetime]:
+    """The press time written by stop(), if the STOP file has one (a hand-made `touch state/STOP` won't)."""
+    try:
+        t = datetime.fromisoformat(stop_text.split(" ", 1)[0])
+    except ValueError:
+        return None
+    return t if t.tzinfo else None
 
 
 async def watch(paths: Paths) -> str:
