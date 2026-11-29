@@ -189,3 +189,20 @@ def test_approval_is_rechecked_against_current_state(env):
     decision, _ = _approve(paths, staged["id"])
     assert not decision.allow and decision.rule == "already_paid"
     assert next(a for a in sandbox_state(paths)["approvals"] if a["id"] == staged["id"])["status"] == "pending"
+
+
+def test_today_card_html_matches_and_escapes(env):
+    paths = env
+    run(paths)
+    page = (paths.out / "today.html").read_text(encoding="utf-8")
+    md = (paths.out / "today.md").read_text(encoding="utf-8")
+    assert "almond approve A-1" in page and "almond approve A-2" in page
+    assert "<script" not in page and "http" not in page.replace("http-equiv", "")  # no scripts, nothing remote
+    for line in md.splitlines():
+        if line.startswith("1. **"):
+            assert line[5:line.index("**", 5)] in page  # first to-do title appears on the page
+
+    from almond.today_html import render_html
+    hostile = render_html(title="t", intro="i", halted=None, pending=[], more=0, handled=["<img src=x onerror=alert(1)>"],
+                          todos=[{"title": "<script>alert(1)</script>", "why": "a & b"}], avoided=0, waiting=0, ics=[])
+    assert "<script>" not in hostile and "&lt;script&gt;" in hostile and "<img" not in hostile

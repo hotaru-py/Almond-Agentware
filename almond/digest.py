@@ -81,6 +81,14 @@ def write_digest(out_dir: Path, *, person: str, today: date, total_docs: int, re
            + (f", plus £{waiting:,.2f} once you say yes." if waiting else "."), ""]
     text = "\n".join(md)
     (out_dir / "today.md").write_text(text, encoding="utf-8")
+    from almond.today_html import render_html
+
+    cal = out_dir / "calendar"
+    (out_dir / "today.html").write_text(render_html(
+        title=f"Today · {today:%A} {today.day} {today:%B}", halted=halted, intro=md[4 if halted else 2].replace("**", ""),
+        pending=pending, todos=todos[:max_todos], more=max(0, len(todos) - max_todos), handled=handled,
+        avoided=avoided, waiting=waiting, ics=sorted(p.name for p in cal.glob("*.ics")) if cal.is_dir() else []),
+        encoding="utf-8")
     (out_dir / "review.json").write_text(json.dumps(todos, indent=2, default=str), encoding="utf-8")
     (out_dir / "ledger.json").write_text(json.dumps({"avoided": avoided, "pending": waiting, "entries": ledger},
                                                     indent=2, default=str), encoding="utf-8")

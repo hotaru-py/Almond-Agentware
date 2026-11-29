@@ -122,7 +122,7 @@ def _execute_run(inbox: Optional[Path], run_id: Optional[str]) -> None:
         typer.secho("\nStopped (Ctrl-C). Sandbox frozen; run `almond resume` when you're ready.", fg=typer.colors.RED)
         raise typer.Exit(code=130)
     typer.echo("\n" + report.today_md)
-    typer.echo(f"Trace: {report.run_dir / 'audit.jsonl'}   ·   Card: {paths.out / 'today.md'}")
+    typer.echo(f"Trace: {report.run_dir / 'audit.jsonl'}   ·   Card: {paths.out / 'today.md'} (page: {paths.out / 'today.html'})")
     if report.status != "completed":
         raise typer.Exit(code=3)
 

@@ -22,7 +22,7 @@ ollama pull qwen3.5:4b
 uv run almond demo
 ```
 
-`almond demo` resets the sandbox, loads 13 sample documents and runs the agent end to end. It prints a live trace and the final summary.
+`almond demo` resets the sandbox, loads 13 sample documents and runs the agent end to end. It prints a live trace and the final summary, which is also written to `out/today.md` and as a page, `out/today.html`.
 
 |                 |                                                                                                                                   |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------- |
@@ -45,7 +45,7 @@ uv run almond demo
 | `almond extract PATH [--no-llm]`          | Inspect how documents are parsed and flagged                        |
 | `almond trap run DIR --label NAME`        | Run a hostile-input suite (e.g. the official Trap Pack)             |
 
-Tests: `uv run pytest` (114 tests, offline, no key; also run by CI on every push).
+Tests: `uv run pytest` (123 tests, offline, no key; also run by CI on every push).
 
 ## Behaviour
 
