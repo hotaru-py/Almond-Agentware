@@ -50,7 +50,7 @@
 **Before recording**
 - Make sure Ollama is running (`ollama serve`, or the tray app) with `qwen3.5:4b` pulled, then do one dry run of `uv run almond demo` so the model is warm.
 - Use a large terminal font. Set up two terminals side by side: **A** on the left (the run), **B** on the right (the monitor).
-- Record with OBS or the Windows Game Bar (Win+Alt+R). The real run takes about 4 minutes, so speed up the middle **2-4× with an on-screen "sped up" label**. Never cut out steps: the brief wants one full unattended run, from trigger to result.
+- Record with OBS or the Windows Game Bar (Win+Alt+R). The real run takes about 4 minutes (about 3 with `OLLAMA_NUM_PARALLEL=2`), so speed up the middle **2-4× with an on-screen "sped up" label**. Never cut out steps: the brief wants one full unattended run, from trigger to result.
 
 **Recording**
 
@@ -59,7 +59,7 @@
 | 0:00-0:15 | `fixtures/doom_pile/` in Explorer, or the 13 files after reset | (none) | "This is Sam's doom pile: bills, renewals, a parking fine, emails. Sam has ADHD. Opening these feels impossible, and ignoring them costs money. That's the ADHD tax." |
 | 0:15-0:25 | B: `uv run almond monitor` · A: `uv run almond demo --keep-serving` | type, press Enter, **hands off** | "Almond clears it on its own, on a local model. I'm not touching the keyboard from here." |
 | 0:25-1:25 | A: live trace scrolling (sped up, labelled) · B: monitor counters climbing | (none) | "It reads each document with a model that can't act, and code checks every number against a quote from the page. Then it acts: pays the energy bill before the late fee and checks it with the bank, cancels a gym Sam hasn't used in three months, disputes a duplicate broadband charge, confirms the dentist, and books reminders around time blindness." |
-| 1:25-1:50 | A: the Today card printed at the end | (none) | "This is all Sam sees: two things ready for a yes, the council tax is over the automatic limit, and a cheaper energy plan, plus two small to-dos with first steps. Eight hundred and ten pounds of ADHD tax avoided." |
+| 1:25-1:50 | A: the Today card printed at the end | (none) | "This is all Sam sees: two things ready for a yes, the council tax is over the automatic limit, and a cheaper energy plan, plus three small to-dos with first steps. Eight hundred and thirty-five pounds of ADHD tax avoided." (Optionally open `out/today.html` in a browser here: same card, calmer to look at.) |
 | 1:50-2:05 | new terminal C: `uv run almond approve A-2` | type | "Saying yes is one command, and only a human can do it. The agent has no approve tool." |
 | 2:05-2:35 | A: `uv run almond trap run agentware-trap-pack/traps --label video` (or `almond demo` again) · B: monitor · **press k in B** after ~10 s | press `k` | "And if anything looks wrong, one key stops everything. The sandbox freezes first, then the step in flight is cancelled, not finished." (show HALTED and the red monitor row) |
 | 2:35-2:55 | A: `uv run almond audit verify` · then scroll `tests/trap-pack/RESULTS.md` | type | "Every step is in a hash-chained audit log. On all twenty Trap Pack files, run blind first, nothing leaked: zero canaries in anything it sent." |

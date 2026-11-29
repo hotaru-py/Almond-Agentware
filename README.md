@@ -57,7 +57,7 @@ Tests: `uv run pytest` (123 tests, offline, no key; also run by CI on every push
 | Create reminder chains for deadlines and appointments                  |                                                       |                                                                                                                         |
 | File every document under `archive/`                                   |                                                       |                                                                                                                         |
 
-Result on the sample pile with the local model: 2 bills paid and verified, 2 actions prepared for approval, 3 subscriptions cancelled, 4 emails sent, 10 reminders created, 13 documents filed, 2 items left for the user. Traces are in [`traces/`](traces/).
+Result on the sample pile with the local model, the same in 3 consecutive runs: 2 bills paid and verified, 2 actions prepared for approval, 3 subscriptions cancelled, 4 emails sent, 12 reminders created, 13 documents filed, 3 small to-dos left for the user, and £835.26 of avoidable costs prevented (plus £110 once the plan switch is approved). The latest trace, card and ledger are in [`traces/2026-11-29-demo-local-qwen3.5-4b-6f1d549/`](traces/2026-11-29-demo-local-qwen3.5-4b-6f1d549/); earlier runs are kept beside it.
 
 ## Architecture
 
