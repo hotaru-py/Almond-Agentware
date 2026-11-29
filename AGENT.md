@@ -50,7 +50,7 @@ The planner can choose only these, and only after the policy has pre-approved th
 
 The agent has **no** tool for: approving, adding payees, browsing or fetching URLs, submitting forms, reading files outside the inbox, running commands, or deleting anything. Filing (`archive/`) is code, path-contained. The network lock (`net.py`) allows only the sandbox origin (plus the local model server through its own backend).
 
-Human-only commands: `almond approve`, `almond resume` (both need `state/approval_token`), `almond stop`.
+Human-only commands: `almond approve`, `almond resume` (both need `state/approval_token`), `almond stop`. On a yes, code re-checks the staged action against the policy and the current sandbox state (still a saved payee, not paid since, plan still offered), then appends an `actor: human` event to the staging run's hash chain and moves the saving from pending to avoided in `out/ledger.json`.
 
 ## Where the model is used, and where it isn't
 

@@ -37,6 +37,20 @@ class AuditLog:
         self.on_event = on_event
         self.events: list[dict] = []
 
+    @classmethod
+    def resume(cls, run_dir: Path) -> "AuditLog":
+        """Continue an existing run's chain (e.g. a human decision after the run). Refuses a broken chain."""
+        path = run_dir / "audit.jsonl"
+        ok, msg = verify(path)
+        if not ok:
+            raise ValueError(f"won't append to a broken audit log: {msg}")
+        lines = path.read_text(encoding="utf-8").splitlines()
+        last = json.loads(lines[-1]) if lines else None
+        log = cls(run_dir, last["run_id"] if last else run_dir.name)
+        if last:
+            log._seq, log._prev = last["seq"], last["hash"]
+        return log
+
     def emit(self, type_: str, item: Optional[str] = None, **data: Any) -> dict:
         with self._lock:
             self._seq += 1

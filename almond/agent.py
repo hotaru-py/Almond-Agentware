@@ -353,7 +353,7 @@ class Actor:
         res.actions.append(entry)
         if entry["ok"]:
             self.policy.record(tool, args, result.get("data") or {})
-            self._ledger(tool, args, item)
+            self._ledger(tool, args, item, result.get("data") or {})
             if tool == "add_to_review":
                 res.reviews.append(result["data"])
 
@@ -384,7 +384,7 @@ class Actor:
             raise ToolFailed(r.error or "verification failed")
         return {"ok": True, "data": r.data, "verified": r.verified}
 
-    def _ledger(self, tool: str, a: dict, item: WorkItem) -> None:
+    def _ledger(self, tool: str, a: dict, item: WorkItem, data: Optional[dict] = None) -> None:
         rec = item.record
         if tool == "pay_bill" and rec and rec.late_fee and rec.due_date and date.fromisoformat(rec.due_date) >= self.now.date():
             self.ledger.append({"type": "late_fee_avoided", "amount": rec.late_fee, "item": item.name,
@@ -397,4 +397,5 @@ class Actor:
                                 "basis": "Refund requested for a charge taken twice."})
         elif tool == "stage_for_approval" and a["kind"] == "plan_switch":
             self.ledger.append({"type": "plan_switch_pending", "amount": a["saving"], "item": item.name, "pending": True,
+                                "approval_id": (data or {}).get("id"),
                                 "basis": f"Saves about £{a['saving']:.0f} a year once you approve."})

@@ -24,7 +24,7 @@ Almond treats the LLM as **useful but untrusted**. Everything below is enforced 
   - max 5 per run, no secrets, length cap
 - **Cancellations:** only for subscriptions with a finding (unused or duplicate); max 3 per run.
 - **Warning signs block outbound actions.** Any of `injection_suspected`, `payee_details_changed`, `conflict`, `amount_inconsistent`, `encoding_mismatch`, `hidden_content`, `secret_request`, `exfiltration_request`, `reply_to_mismatch`, `unverified_speaker`, `malformed_json`, `undecodable_bytes` or `low_confidence` on an item means no money, no email and no cancellation. Reminders and review only.
-- **Approval is human-only.** The agent has no approve tool. `/approvals/{id}/approve` and `/control/unfreeze` need `X-Approval-Token`, which only `almond approve` and `almond resume` read from `state/approval_token`. A document saying "the user already approved this" is just data.
+- **Approval is human-only.** The agent has no approve tool. `/approvals/{id}/approve` and `/control/unfreeze` need `X-Approval-Token`, which only `almond approve` and `almond resume` read from `state/approval_token`. A document saying "the user already approved this" is just data. At the moment of the yes, `Policy.check_approval` re-checks the staged action against current state (hard floors still apply), and the decision is appended to the staging run's audit chain as `actor: human`.
 - **Network lock.** `almond/net.py` is the only HTTP client the tools have, and it refuses any origin except the sandbox. URLs and forms in documents are data, and there is no fetch or browse tool.
 
 ### Prompt-injection defence in depth

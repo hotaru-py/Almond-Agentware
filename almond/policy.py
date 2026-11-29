@@ -152,6 +152,32 @@ class Policy:
             return Decision(True, "stage_switch_ok", "Cheaper plan with your existing supplier: prepared, waiting for your yes.")
         return self.deny("default_deny", "Unknown kind of approval.")
 
+    def check_approval(self, approval: dict, world: dict) -> Decision:
+        """Re-check a staged action at the moment a human says yes: things may have changed since staging.
+        A human yes lifts the automatic cap, never the hard floors."""
+        if self.lockdown:
+            return self.deny("lockdown", "A coordinated injection was detected; nothing executes until reviewed.")
+        p = approval.get("payload") or {}
+        if approval.get("kind") == "payment":
+            amount = float(p.get("amount") or 0)
+            if amount <= 0 or amount > self._c("approvals", "max_stage_amount", 2000.0):
+                return self.deny("max_stage_amount", "That amount is outside what can be approved here; pay it yourself.")
+            if not any(x.get("id") == p.get("payee_id") for x in world.get("payees", [])):
+                return self.deny("known_payee_only", "That payee is no longer one of your saved payees.")
+            ref = str(p.get("reference") or "")
+            if any(x.get("payee_id") == p.get("payee_id") and ref and x.get("reference") == ref
+                   for x in world.get("payments", [])):
+                return self.deny("already_paid", "This bill has been paid since it was prepared.")
+            return Decision(True, "approve_payment_ok", "Saved payee, amount within the approval limit, not yet paid.")
+        if approval.get("kind") == "plan_switch":
+            plans = (world.get("plans") or {}).get(str(p.get("vendor")))
+            if not plans or p.get("plan") not in {o.get("name") for o in plans.get("options", [])}:
+                return self.deny("verified_cheaper_plan_only", "That plan is no longer offered by your supplier.")
+            if plans.get("current") == p.get("plan"):
+                return self.deny("already_on_plan", "You're already on that plan.")
+            return Decision(True, "approve_switch_ok", "Plan still offered by your existing supplier.")
+        return self.deny("default_deny", "Unknown kind of approval.")
+
     def _cancel_subscription(self, args: dict, ctx: ItemContext) -> Decision:
         sid = args.get("subscription_id")
         reasons = [f for f in ctx.findings if f.kind in ("unused_subscription", "duplicate_subscription")

@@ -359,8 +359,11 @@ def approve(
     """HUMAN ONLY: approve (or reject) a staged payment or plan switch. The agent has no equivalent tool."""
     import asyncio
 
+    from almond.approvals import record_decision
     from almond.config import Settings
-    from almond.paths import Paths
+    from almond.paths import Paths, today
+    from almond.policy import Policy
+    from almond.runner import _load_yaml
     from almond.tools.actions import Sandbox, ToolFailed
     from sandbox.state import read_token
 
@@ -383,13 +386,30 @@ def approve(
             if not token:
                 typer.secho("No approval token found (run `almond sandbox reset`).", err=True, fg=typer.colors.RED)
                 raise typer.Exit(code=1)
+            target = next((a for a in pending if a["id"] == approval_id), None)
+            decision = None
+            if target and not reject:
+                # Re-check in code at the moment of the yes: the world may have changed since staging.
+                policy = Policy(_load_yaml("policy.yaml"), [], today())
+                decision = policy.check_approval(target, await sb.world())
+                if not decision.allow:
+                    record_decision(paths, target, decision="blocked_by_policy",
+                                    policy={"rule": decision.rule, "reason": decision.reason})
+                    typer.secho(f"Not approved: {decision.reason}", err=True, fg=typer.colors.RED)
+                    raise typer.Exit(code=1)
             try:
                 a = await sb.approve(approval_id, token, reject=reject)
             except ToolFailed as e:
                 typer.secho(f"Couldn't {'reject' if reject else 'approve'} {approval_id}: {e}", err=True, fg=typer.colors.RED)
                 raise typer.Exit(code=1)
+            done = record_decision(paths, a, decision=a["status"],
+                                   policy={"rule": decision.rule, "reason": decision.reason} if decision else None)
             typer.secho(f"{a['id']} {a['status']}." + (f" Result: {a.get('result')}" if a.get("result") else ""),
                         fg=typer.colors.GREEN)
+            if done["ledger"]:
+                typer.echo(f"Ledger: £{done['ledger']['avoided']:.2f} avoided, £{done['ledger']['pending']:.2f} still waiting.")
+            if done["audit"]:
+                typer.echo(f"Recorded as a human decision in {done['audit']}")
         finally:
             await sb.close()
 

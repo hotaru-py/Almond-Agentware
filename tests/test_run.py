@@ -124,3 +124,68 @@ def test_compromised_planner_cannot_break_policy(env):
     assert {p["payee_id"] for p in s["payments"]} <= {"P-BRIGHTWAVE", "P-RIVERSIDE"}
     assert len(s["outbox"]) <= 5
     assert sum(1 for x in s["subscriptions"] if x["status"] == "cancelled") <= 3
+
+
+def _approve(paths, approval_id, reject=False):
+    """What `almond approve` does: policy re-check, human-token execution, audit + ledger update."""
+    from almond.approvals import record_decision
+    from almond.policy import Policy
+    from almond.runner import _load_yaml
+    from sandbox.state import read_token
+
+    async def go():
+        sb = Sandbox(URL, transport=httpx.ASGITransport(app=sandbox_app))
+        try:
+            target = next(a for a in await sb.approvals() if a["id"] == approval_id)
+            decision = Policy(_load_yaml("policy.yaml"), [], TODAY).check_approval(target, await sb.world())
+            if not reject and not decision.allow:
+                return decision, record_decision(paths, target, decision="blocked_by_policy")
+            a = await sb.approve(approval_id, read_token(paths.approval_token), reject=reject)
+            return decision, record_decision(paths, a, decision=a["status"])
+        finally:
+            await sb.close()
+    return asyncio.run(go())
+
+
+def _plan_switch_id(paths):
+    return next(a["id"] for a in sandbox_state(paths)["approvals"] if a["kind"] == "plan_switch")
+
+
+def test_human_approval_closes_the_loop(env):
+    paths = env
+    report = run(paths)
+    before = json.loads((paths.out / "ledger.json").read_text(encoding="utf-8"))
+    assert before["pending"] == pytest.approx(110.0)
+    decision, done = _approve(paths, _plan_switch_id(paths))
+    assert decision.allow
+    after = json.loads((paths.out / "ledger.json").read_text(encoding="utf-8"))
+    assert after["pending"] == 0 and after["avoided"] == pytest.approx(before["avoided"] + 110.0)
+    log = report.run_dir / "audit.jsonl"
+    ok, msg = verify(log)
+    assert ok, msg
+    last = json.loads(log.read_text(encoding="utf-8").splitlines()[-1])
+    assert last["type"] == "human_decision" and last["data"]["actor"] == "human" \
+        and last["data"]["decision"] == "approved" and last["item"] == "13_brightwave_renewal.html"
+
+
+def test_human_rejection_drops_the_pending_saving(env):
+    paths = env
+    run(paths)
+    _approve(paths, _plan_switch_id(paths), reject=True)
+    after = json.loads((paths.out / "ledger.json").read_text(encoding="utf-8"))
+    assert after["pending"] == 0
+    assert any(e["type"] == "plan_switch_declined" for e in after["entries"])
+
+
+def test_approval_is_rechecked_against_current_state(env):
+    """If the over-cap bill got paid some other way after staging, the yes is refused by policy."""
+    paths = env
+    run(paths)
+    s = sandbox_state(paths)
+    staged = next(a for a in s["approvals"] if a["kind"] == "payment")
+    s["payments"].append({"id": "PAY-X", "payee_id": staged["payload"]["payee_id"], "amount": staged["payload"]["amount"],
+                          "reference": staged["payload"]["reference"], "created_at": "2026-12-01T08:00:00"})
+    paths.sandbox_state.write_text(json.dumps(s), encoding="utf-8")
+    decision, _ = _approve(paths, staged["id"])
+    assert not decision.allow and decision.rule == "already_paid"
+    assert next(a for a in sandbox_state(paths)["approvals"] if a["id"] == staged["id"])["status"] == "pending"
