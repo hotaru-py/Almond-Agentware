@@ -55,7 +55,7 @@ Score = which rubric criteria the item helps × how cheap it is. Do the items in
 | I8 | yes | `3d09d84` | Trap run 3: 10 recovers 4 records and lists the bad fields; 13 flags the £18.40 × 3 ≠ £48.20 row |
 | I9 | partly | `6f1d549` | Reading runs 2 at a time. 234 s → 181 s, same card, **only if** Ollama allows parallel requests (`OLLAMA_NUM_PARALLEL=2`); with Ollama's default it stays ~4 min. Target of 2.5 min not reached: reading is output-bound (~565 tokens per document) |
 | I10 | yes | `b3f2d98` | Docs 01–07 carry an as-built note; misleading dashboard instructions fixed; two empty placeholder modules removed; CLAUDE.md updated |
-| I11 | yes | this commit | Three live runs on the same code, identical outcomes (table below) |
+| I11 | yes | `b939e01` | Three live runs on the same code, identical outcomes; a fourth (fresh clone) differed on one document (table below) |
 | I12 | no | | Not started; `almond monitor` remains the live view |
 
 ### I11: stability of the live demo (local `qwen3.5:4b`, code at `6f1d549`)
@@ -65,7 +65,8 @@ Score = which rubric criteria the item helps × how cheap it is. Do the items in
 | 20261129-182327 | 2 | 2 | 3 | 4 | 12 | 13 | 07, 09, 11 | £835.26 | 228 s | intact |
 | 20261129-182802 | 2 | 2 | 3 | 4 | 12 | 13 | 07, 09, 11 | £835.26 | 176 s (parallel server) | intact |
 | 20261129-183155 | 2 | 2 | 3 | 4 | 12 | 13 | 07, 09, 11 | £835.26 | 239 s | intact |
+| 20261129-200418 (fresh clone, later behaviour-neutral commits) | 2 | 2 | 3 | 4 | 13 | 13 | 07, 09 | £835.26 | 298 s (model loaded cold) | intact |
 
-Known differences from `fixtures/doom_pile/expected.yaml`, the same in all three runs: the model doesn't read a
-return-by date from the library notice (11), so it becomes a to-do instead of a reminder; and only 4 of the 5
+Known differences from `fixtures/doom_pile/expected.yaml`: in 3 of 4 runs the model doesn't read a return-by date from
+the library notice (11), so it becomes a to-do instead of a reminder (the fourth run read it and set reminders); and only 4 of the 5
 expected emails go out (no cancellation confirmation to the gym). The scripted test run meets the expected file exactly.

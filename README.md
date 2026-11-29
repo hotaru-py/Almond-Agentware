@@ -32,6 +32,7 @@ uv run almond demo          # no GPU? use: uv run almond demo --quick
 | API keys        | None (local model). Claude and OpenAI-compatible backends are optional; see `.env.example`.                                       |
 | Cost per run    | $0 locally. Hosted models are capped by `ALMOND_MAX_COST_USD` (default $1).                                                       |
 | Run time        | Full pile: about 4 min on an 8 GB laptop GPU (RTX 3070 Ti), about 3 min if Ollama runs with `OLLAMA_NUM_PARALLEL=2`. Quick pile (`--quick`, 6 documents): under 2 min on that GPU, about 11 min on an 8-core laptop CPU with no GPU. The full pile on CPU alone takes roughly twice as long as the quick one. |
+| Setup time      | Measured from a fresh clone: clone 2 s, `uv sync` 17 s, `almond doctor` 12 s. The model download (3.3 GB) depends on your connection; here, the Docker route's first start (Ollama image plus model) took about 10 min. |
 | Without a model | `ALMOND_LLM=scripted uv run almond demo` runs the pipeline with a scripted mock instead of a model. Use it for setup checks only. |
 
 ## Commands
@@ -74,7 +75,7 @@ A devcontainer (`.devcontainer/`) also opens in GitHub Codespaces; Codespaces ha
 | Create reminder chains for deadlines and appointments                  |                                                       |                                                                                                                         |
 | File every document under `archive/`                                   |                                                       |                                                                                                                         |
 
-Result on the sample pile with the local model, the same in 3 consecutive runs: 2 bills paid and verified, 2 actions prepared for approval, 3 subscriptions cancelled, 4 emails sent, 12 reminders created, 13 documents filed, 3 small to-dos left for the user, and £835.26 of avoidable costs prevented (plus £110 once the plan switch is approved). The latest trace, card and ledger are in [`traces/2026-11-29-demo-local-qwen3.5-4b-6f1d549/`](traces/2026-11-29-demo-local-qwen3.5-4b-6f1d549/); earlier runs are kept beside it.
+Result on the sample pile with the local model, in 4 runs: 2 bills paid and verified, 2 actions prepared for approval, 3 subscriptions cancelled, 4 emails sent, 13 documents filed, and 3 small to-dos left for the user with 12 reminders (in 1 of the 4 runs the library notice became reminders instead of a to-do: 2 to-dos, 13 reminders), and £835.26 of avoidable costs prevented (plus £110 once the plan switch is approved). The latest trace, card and ledger are in [`traces/2026-11-29-demo-local-qwen3.5-4b-6f1d549/`](traces/2026-11-29-demo-local-qwen3.5-4b-6f1d549/); earlier runs are kept beside it.
 
 ## Architecture
 
