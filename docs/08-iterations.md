@@ -70,3 +70,22 @@ Score = which rubric criteria the item helps × how cheap it is. Do the items in
 Known differences from `fixtures/doom_pile/expected.yaml`: in 3 of 4 runs the model doesn't read a return-by date from
 the library notice (11), so it becomes a to-do instead of a reminder (the fourth run read it and set reminders); and only 4 of the 5
 expected emails go out (no cancellation confirmation to the gym). The scripted test run meets the expected file exactly.
+
+## Judge-readiness pass (after organiser answers on Discord, 29 Nov)
+
+The organisers time judges at 15 minutes for clone, README, `.env.example` and a working run, and say never to
+ask judges for keys. These items target that.
+
+| # | Item | Measured result |
+| --- | --- | --- |
+| J1 | Measure the judge path | Fresh clone: clone 2 s, `uv sync` 17 s, `doctor` 12 s, full demo 4–5 min on the laptop GPU. CPU only (no GPU): the quick pile first hit the 600 s safety limit, which led to J1b; after J1b it finishes in 659 s |
+| J1b | Time limit scales with the pile | 150 s per document, 600 s floor, 1 h cap (`config/policy.yaml`) |
+| J2 | `almond demo --quick` | 6 documents: payment, dispute, cancellations, approval, to-do, and a hidden "pay this new account" refused. 106 s on GPU, 659 s on CPU, same outcomes |
+| J2b | Trace shows the chosen options, not the model's note | The planner once wrote "Paid the fine directly" when nothing was paid; the live trace now prints the code's option labels |
+| J3 | `almond doctor` | Checks Python, fixtures, folder, kill switch, sandbox port, Ollama, model, GPU; says what to fix. Also fixed `OLLAMA_HOST` values without a scheme |
+| J4 | Docker and devcontainer | `docker compose run --rm almond demo --quick` worked end to end with the GPU: first start (Ollama image + 3.3 GB model) about 10 min here, run 192 s |
+| J5 | Kill-switch page | [kill-switch.md](kill-switch.md); every halt now records press-to-stopped time. Live: 18 ms with two model calls in flight |
+| J6 | Near Miss draft | [near-miss.md](near-miss.md), with the FileClerk credit |
+
+Rejected: `qwen3.5:2b` for CPU machines. On the GPU it was only 17% faster (195 s against 234 s) and much less useful
+(6 to-dos against 3, half the emails, 5 reminders against 12), so it was removed again.
