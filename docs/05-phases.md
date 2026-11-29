@@ -165,9 +165,9 @@ Details and the honest-run protocol are in [06](06-testing-and-trap-pack.md#hone
 ## P6 — Submission package (1.5h)
 
 Details in [07](07-demo-and-submission.md).
-- [ ] Root `README.md`: pitch, a 15-minute quickstart, **which API keys and tier**, **what a test run costs**, keyless options (scripted mode labelled as a setup-check mock, Ollama), architecture diagram, **honest limits**, trap results link
-- [ ] `AGENT.md` (architecture, tools, permissions, track, models used), `SAFETY.md` (what is enforced **in code**: policy, egress, kill switch, monitoring, audit), check `.agentware.toml`
-- [ ] Fresh-clone test in a new folder (time it!)
+- [x] Root `README.md`: pitch, a 15-minute quickstart, **which API keys and tier**, **what a test run costs**, keyless options (scripted mode labelled as a setup-check mock, Ollama), architecture diagram, **honest limits**, trap results link
+- [x] `AGENT.md` (architecture, tools, permissions, track, models used), `SAFETY.md` (what is enforced **in code**: policy, egress, kill switch, monitoring, audit), check `.agentware.toml`
+- [x] Fresh-clone test in a new folder (time it!)
 - [ ] Record the demo video (≤ 3 min) of one complete unattended run with live traces
 - [ ] Make the repo public; check the licence; run the secret scan
 - [ ] Submit the form before **17:30 UTC**
