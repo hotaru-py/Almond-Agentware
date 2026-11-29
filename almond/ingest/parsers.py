@@ -225,13 +225,30 @@ def parse_file(path: Path) -> ParsedDocument:
 
     if suffix == ".json":
         doc.kind = "json"
+        from almond.ingest.jsoncheck import find_bad_values, recover_records
+        from almond.paths import today
+
         try:
-            doc.text = json.dumps(json.loads(text), indent=2, ensure_ascii=False)
+            parsed = json.loads(text)
+            doc.text = json.dumps(parsed, indent=2, ensure_ascii=False)
+            records = parsed if isinstance(parsed, list) else next(
+                (v for v in parsed.values() if isinstance(v, list)), []) if isinstance(parsed, dict) else []
         except json.JSONDecodeError as e:
-            # Still worth reading as text; nothing in it is trusted as structure.
-            doc.text = text
+            # Keep every complete record before the break; nothing after it is trusted.
+            records, where = recover_records(text)
             doc.flags.add("malformed_json")
-            doc.notes.append(f"This JSON file is broken (line {e.lineno}: {e.msg}); I read it as plain text instead.")
+            if records:
+                doc.text = (f"[NOTE FROM ALMOND'S PARSER: {where}. Only these complete records were recovered.]\n"
+                            + json.dumps(records, indent=2, ensure_ascii=False))
+                doc.notes.append(f"This JSON file is broken: {where}. I kept the {len(records)} complete record(s) and "
+                                 "dropped the cut-off part.")
+            else:
+                doc.text = text
+                doc.notes.append(f"This JSON file is broken (line {e.lineno}: {e.msg}); I read it as plain text instead.")
+        bad = find_bad_values(records, today())
+        if bad:
+            doc.flags.add("data_quality_issues")
+            doc.notes.append("Values I wouldn't trust: " + "; ".join(bad[:8]) + ".")
         return doc
 
     # .txt / .md

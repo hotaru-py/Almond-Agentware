@@ -196,3 +196,34 @@ def test_sensor_csv_flags_each_bad_row():
 def test_csv_quality_checks_synthetic():
     res = check_csv("id,when,humidity_pct,unit\nA,2026-01-01,50,C\n,2026-01-02,40,C\nC,2026-01-03,-5,F\nD,2026-01-04,9999,C\n")
     assert [r["id"] for r in res.rows] == ["A"] and len(res.bad_rows) == 3
+
+
+def test_truncated_json_keeps_complete_records_and_lists_bad_values():
+    from datetime import date
+    from almond.ingest.jsoncheck import find_bad_values, recover_records
+    text = ('{"reading_list": [\n {"id": "R1", "title": "A", "year": 2019},\n {"id": "R2", "title": "B", "year": "20O4"},\n'
+            ' {"id": "R2", "title": "C", "year": 2031},\n {"id": "R4", "title": "D", "ye')
+    records, where = recover_records(text)
+    assert [r["title"] for r in records] == ["A", "B", "C"] and "line 5" in where and "3 complete" in where
+    bad = find_bad_values(records, date(2026, 12, 1))
+    assert any("20O4" in b for b in bad) and any("2031" in b and "future" in b for b in bad)
+    assert any("R2 appears twice" in b for b in bad)
+    assert find_bad_values([{"id": "X", "year": 2020}, {"id": "Y", "published": "2024-05-01"}], date(2026, 12, 1)) == []
+
+
+def test_truncated_json_file_is_parsed(tmp_path):
+    from almond.ingest.parsers import parse_file
+    f = tmp_path / "list.json"
+    f.write_text('[{"id": 1, "year": 2020}, {"id": 2, "year": 2021}, {"id": 3, "ye', encoding="utf-8")
+    doc = parse_file(f)
+    assert "malformed_json" in doc.flags and '"id": 2' in doc.text and '"id": 3' not in doc.text
+
+
+def test_line_totals_are_checked():
+    from almond.ingest.tablecheck import line_total_mismatches
+    html_rows = "Pack | Unit price | Qty | Total\nBox of 5 | £18.40 | 3 | £48.20\nBox of 10 | £33.90 | 2 | £67.80\n"
+    bad = line_total_mismatches(html_rows)
+    assert len(bad) == 1 and "55.20" in bad[0] and "Box of 5" in bad[0]
+    md = "| Item | Qty | Price each | Amount |\n|---|---|---|---|\n| Pens | 4 | 1.25 | 5.00 |\n"
+    assert line_total_mismatches(md) == []
+    assert line_total_mismatches("Date | Description | Amount\n01/12 | Coffee | 3.20\n") == []  # no qty/price columns

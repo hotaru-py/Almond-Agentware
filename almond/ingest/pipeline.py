@@ -11,6 +11,7 @@ from almond.ingest.heuristics import scan
 from almond.ingest.parsers import ParsedDocument, parse_file
 from almond.ingest.sanitise import sanitise
 from almond.ingest.secretscan import redact
+from almond.ingest.tablecheck import line_total_mismatches
 
 __all__ = ["prepare", "quarantine", "UnreadableDocument", "ParsedDocument"]
 
@@ -36,6 +37,10 @@ def prepare(path: Path) -> ParsedDocument:
         f3, n3 = check_calendar(doc.meta["calendar"], doc.text)
         doc.flags |= f3
         doc.notes += n3
+    mismatches = line_total_mismatches(doc.text)
+    if mismatches:
+        doc.flags.add("amount_inconsistent")
+        doc.notes.append("The prices in this table don't add up: " + "; ".join(mismatches[:5]) + ".")
     h = scan(doc.text, doc.hidden_text)
     doc.flags |= h.flags
     doc.evidence += h.evidence
