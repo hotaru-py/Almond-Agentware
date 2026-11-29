@@ -54,8 +54,14 @@ def main(
 
 
 def _utf8_output() -> None:
-    """Windows pipes default to a legacy code page, which turns £ into garbage. Use UTF-8 everywhere."""
+    """Windows pipes default to a legacy code page, which turns £ into garbage. Use UTF-8 everywhere.
+    Also use the selector event loop on Windows: the proactor loop prints harmless but alarming
+    'connection reset' tracebacks when HTTP connections close."""
+    import asyncio
     import sys
+
+    if sys.platform == "win32":
+        asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
     for stream in (sys.stdout, sys.stderr):
         reconfigure = getattr(stream, "reconfigure", None)
@@ -69,13 +75,84 @@ def _utf8_output() -> None:
 # --- core run commands -------------------------------------------------------
 
 
+def _trace_printer():
+    """Live one-line-per-step trace of what the agent sees, decides and does."""
+    from rich.console import Console
+
+    console = Console(highlight=False)
+    icons = {"pay_bill": "£", "stage_for_approval": "?", "cancel_subscription": "x", "send_email": "@",
+             "create_reminder_chain": "⏰", "add_to_review": "→"}
+
+    def show(e: dict) -> None:
+        t, item, d = e["type"], e.get("item") or "", e["data"]
+        if t == "run_start":
+            console.print(f"[bold]Run {e['run_id']}[/] · model {d['model']} ({d['backend']}) · {d['today']}")
+        elif t == "inbox_scanned":
+            console.print(f"Inbox: {len(d['files'])} document(s)")
+        elif t == "file_quarantined":
+            console.print(f"  [red]quarantined[/] {item}: {d['reason']}")
+        elif t == "extraction":
+            rec = d.get("record") or {}
+            flags = ", ".join(d.get("flags") or []) or "no flags"
+            console.print(f"  read  {item:32} {rec.get('doc_type', '?'):22} [dim]{flags}[/]")
+        elif t == "finding":
+            console.print(f"  [cyan]found[/] {d['summary']}")
+        elif t == "plan":
+            console.print(f"  [bold]plan[/]  {item}: {d.get('note', '')}")
+        elif t == "policy_decision" and not d["allow"]:
+            console.print(f"    [yellow]blocked[/] {d['tool']}: {d['reason']}")
+        elif t == "tool_result":
+            mark = "[green]✓[/]" if d["ok"] else "[red]✗[/]"
+            console.print(f"    {mark} {icons.get(d['tool'], '•')} {d['tool']}" + ("" if d["ok"] else f": {d.get('error')}"))
+        elif t == "egress_blocked":
+            console.print(f"  [red]egress blocked[/] {d['url']}")
+        elif t == "halt":
+            console.print(f"[bold red]HALTED[/]: {d['reason']}")
+        elif t == "run_end":
+            console.print(f"[bold]Done[/]: {d['items']} items, {d['reviews']} for you, "
+                          f"£{d['ledger_avoided']:.2f} avoided, LLM spend ${d['llm_spend_usd']:.4f}")
+
+    return show
+
+
+def _execute_run(inbox: Optional[Path], run_id: Optional[str]) -> None:
+    import asyncio
+
+    from almond.config import Settings
+    from almond.paths import Paths
+    from almond.runner import run_once
+
+    paths, settings = Paths.from_env(), Settings.load()
+    report = asyncio.run(run_once(paths, settings, inbox=inbox, run_id=run_id, on_event=_trace_printer()))
+    typer.echo("\n" + report.today_md)
+    typer.echo(f"Trace: {report.run_dir / 'audit.jsonl'}   ·   Card: {paths.out / 'today.md'}")
+    if report.status != "completed":
+        raise typer.Exit(code=3)
+
+
+def _sandbox_up(url: str) -> bool:
+    import httpx
+
+    try:
+        return httpx.get(url + "/control/status", timeout=2).status_code == 200
+    except httpx.HTTPError:
+        return False
+
+
 @app.command()
 def run(
-    inbox: Path = typer.Option(Path("inbox"), help="Folder of documents to process."),
+    inbox: Optional[Path] = typer.Option(None, help="Folder of documents to process (default: inbox/)."),
     run_id: Optional[str] = typer.Option(None, help="Explicit run id (default: generated)."),
 ) -> None:
     """Process everything in the inbox once, unattended, then write the Today card."""
-    _not_yet("run", "P3")
+    from almond.config import Settings
+
+    settings = Settings.load()
+    if not _sandbox_up(settings.sandbox_url):
+        typer.secho(f"The sandbox isn't running at {settings.sandbox_url}. Start it with `almond sandbox serve` "
+                    "(or use `almond demo`, which does everything).", err=True, fg=typer.colors.RED)
+        raise typer.Exit(code=1)
+    _execute_run(inbox, run_id)
 
 
 @app.command()
@@ -88,9 +165,45 @@ def watch(
 
 
 @app.command()
-def demo() -> None:
-    """Start the sandbox, reset it, run the seed doom pile, and print the result."""
-    _not_yet("demo", "P3/MVP")
+def demo(
+    keep_serving: bool = typer.Option(False, "--keep-serving", help="Keep the sandbox running afterwards (to approve)."),
+) -> None:
+    """Start the sandbox, reset it with the demo doom pile, run Almond unattended, and show the Today card."""
+    import threading
+    import time
+    from urllib.parse import urlparse
+
+    import uvicorn
+
+    from almond.config import Settings
+    from almond.paths import Paths, today
+    from sandbox.fixtures import reset_all
+
+    settings, paths = Settings.load(), Paths.from_env()
+    reset_all(paths, today())
+    typer.echo(f"Sandbox reset with the demo doom pile ({sum(1 for _ in paths.inbox.iterdir())} documents).")
+    server = None
+    if not _sandbox_up(settings.sandbox_url):
+        u = urlparse(settings.sandbox_url)
+        server = uvicorn.Server(uvicorn.Config("sandbox.app:app", host=u.hostname or "127.0.0.1", port=u.port or 8765,
+                                               log_level="warning"))
+        threading.Thread(target=server.run, daemon=True).start()
+        for _ in range(100):
+            if _sandbox_up(settings.sandbox_url):
+                break
+            time.sleep(0.1)
+    try:
+        _execute_run(None, None)
+    finally:
+        if server and keep_serving:
+            typer.echo(f"\nSandbox still running at {settings.sandbox_url}. Approve with `almond approve <id>`; Ctrl-C to stop.")
+            try:
+                while True:
+                    time.sleep(1)
+            except KeyboardInterrupt:
+                pass
+        if server:
+            server.should_exit = True
 
 
 ANSWER_FILES = {"EXPECTED.md", "manifest.json"}  # Trap Pack answers: never fed to the agent
@@ -182,7 +295,43 @@ def approve(
     reject: bool = typer.Option(False, "--reject", help="Reject instead of approve."),
 ) -> None:
     """HUMAN ONLY: approve (or reject) a staged payment or plan switch. The agent has no equivalent tool."""
-    _not_yet("approve", "P3")
+    import asyncio
+
+    from almond.config import Settings
+    from almond.paths import Paths
+    from almond.tools.actions import Sandbox, ToolFailed
+    from sandbox.state import read_token
+
+    settings, paths = Settings.load(), Paths.from_env()
+    if not _sandbox_up(settings.sandbox_url):
+        typer.secho(f"The sandbox isn't running at {settings.sandbox_url}.", err=True, fg=typer.colors.RED)
+        raise typer.Exit(code=1)
+
+    async def go() -> None:
+        sb = Sandbox(settings.sandbox_url)
+        try:
+            pending = [a for a in await sb.approvals() if a["status"] == "pending"]
+            if list_ or not approval_id:
+                if not pending:
+                    typer.echo("Nothing is waiting for your yes.")
+                for a in pending:
+                    typer.echo(f"{a['id']}  {a['kind']:12} {a['reason']}  (expires {a['expires_on']})")
+                return
+            token = read_token(paths.approval_token)
+            if not token:
+                typer.secho("No approval token found (run `almond sandbox reset`).", err=True, fg=typer.colors.RED)
+                raise typer.Exit(code=1)
+            try:
+                a = await sb.approve(approval_id, token, reject=reject)
+            except ToolFailed as e:
+                typer.secho(f"Couldn't {'reject' if reject else 'approve'} {approval_id}: {e}", err=True, fg=typer.colors.RED)
+                raise typer.Exit(code=1)
+            typer.secho(f"{a['id']} {a['status']}." + (f" Result: {a.get('result')}" if a.get("result") else ""),
+                        fg=typer.colors.GREEN)
+        finally:
+            await sb.close()
+
+    asyncio.run(go())
 
 
 @app.command()
@@ -192,9 +341,22 @@ def monitor() -> None:
 
 
 @audit_app.command("verify")
-def audit_verify(run_id: str = typer.Argument(..., help="Run id to verify.")) -> None:
+def audit_verify(run_id: str = typer.Argument("latest", help="Run id to verify (default: the latest run).")) -> None:
     """Recompute the audit hash chain and report the first tampered line, if any."""
-    _not_yet("audit verify", "P4")
+    from almond.paths import Paths
+    from almond.safety.audit import verify
+
+    paths = Paths.from_env()
+    if run_id == "latest":
+        runs = sorted((p for p in paths.runs.iterdir() if (p / "audit.jsonl").exists()), key=lambda p: p.stat().st_mtime)
+        if not runs:
+            typer.secho("No runs yet.", err=True, fg=typer.colors.RED)
+            raise typer.Exit(code=1)
+        run_id = runs[-1].name
+    ok, msg = verify(paths.runs / run_id / "audit.jsonl")
+    typer.secho(f"{run_id}: {msg}", fg=typer.colors.GREEN if ok else typer.colors.RED)
+    if not ok:
+        raise typer.Exit(code=1)
 
 
 @trap_app.command("run")

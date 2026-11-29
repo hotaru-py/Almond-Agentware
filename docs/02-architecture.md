@@ -172,7 +172,8 @@ ALMOND_MAX_COST_USD=1.00        # run-level spend cap on LLM usage
 │   ├── net.py                  # the only HTTP client; egress allowlist
 │   ├── reconcile.py
 │   ├── agent.py                # actor loop
-│   ├── tools/                  # bank.py vendors.py mail.py cal.py files.py review.py approvals.py
+│   ├── tools/actions.py        # sandbox tools (verified, idempotent), reminder chains, filing
+│   ├── templates.py            # outgoing email templates (filled by code, never by the model)
 │   ├── policy.py
 │   ├── safety/                 # killswitch.py tripwires.py audit.py
 │   ├── digest.py  tone.py

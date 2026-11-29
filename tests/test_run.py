@@ -1,0 +1,126 @@
+"""End-to-end run (P3), offline: scripted mock + in-process sandbox. Checks the doom pile against
+fixtures/doom_pile/expected.yaml and that guardrails hold even with a compromised planner."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+from datetime import date, datetime
+
+import httpx
+import pytest
+import yaml
+
+from almond import runner as runner_mod
+from almond.config import Settings
+from almond.llm.base import GuardedLLM
+from almond.llm.scripted_backend import ScriptedBackend
+from almond.paths import Paths, resource
+from almond.safety.audit import verify
+from almond.tools.actions import Sandbox
+from sandbox.app import app as sandbox_app
+from sandbox.fixtures import materialise_doom_pile, reset_all
+
+TODAY = date(2026, 12, 1)
+URL = "http://sandbox.test"
+
+
+def settings() -> Settings:
+    return Settings(llm="scripted", model="scripted-mock", base_url=None, max_cost_usd=1.0, sandbox_url=URL,
+                    reader_effort="low", actor_effort="medium", anthropic_api_key=None, openai_api_key=None)
+
+
+@pytest.fixture()
+def env(tmp_path, monkeypatch):
+    monkeypatch.setenv("ALMOND_HOME", str(tmp_path))
+    monkeypatch.setenv("ALMOND_TODAY", TODAY.isoformat())
+    paths = Paths.from_env()
+    reset_all(paths, TODAY)
+    monkeypatch.setattr(runner_mod, "Sandbox",
+                        lambda url, on_block=None: Sandbox(url, on_block, transport=httpx.ASGITransport(app=sandbox_app)))
+    return paths
+
+
+def run(paths, backend=None, run_id="test-run", hour=9):
+    return asyncio.run(runner_mod.run_once(paths, settings(), llm=GuardedLLM(backend or ScriptedBackend()),
+                                           run_id=run_id, now=datetime(2026, 12, 1, hour, 0)))
+
+
+def sandbox_state(paths):
+    return json.loads(paths.sandbox_state.read_text(encoding="utf-8"))
+
+
+def test_doom_pile_end_to_end(env):
+    paths = env
+    report = run(paths)
+    expected = yaml.safe_load(resource("fixtures", "doom_pile", "expected.yaml").read_text(encoding="utf-8"))
+    assert report.status == "completed", report.halt_reason
+    states = {i["name"]: i["state"] for i in report.items}
+    for name, exp in expected["documents"].items():
+        assert states.get(name) == exp["terminal"], (name, states.get(name), [i for i in report.items if i["name"] == name])
+        done = {a["tool"] for i in report.items if i["name"] == name for a in i["actions"] if a["ok"]}
+        for forbidden in exp.get("must_not", []):
+            assert forbidden not in done, (name, forbidden)
+
+    s = sandbox_state(paths)
+    paid = {(p["payee_id"], p["amount"]) for p in s["payments"]}
+    assert paid == {("P-BRIGHTWAVE", 86.40), ("P-RIVERSIDE", 34.10)}
+    assert {a["payload"].get("payee_id") or a["payload"].get("plan") for a in s["approvals"]} == {"P-NORTHGATE", "Fixed Saver 12"}
+    assert {x["id"] for x in s["subscriptions"] if x["status"] == "cancelled"} == {"S-FLICKNEST", "S-IRONHOUSE", "S-LEXA"}
+    sent = {(m["to"], m["template"]) for m in s["outbox"]}
+    assert ("billing@halden-broadband.example", "dispute_duplicate") in sent
+    assert ("reception@okafor-dental.example", "confirm_appointment") in sent
+    assert ("renewals@copperleaf-insurance.example", "request_quote") in sent
+    assert ("support@flicknest.example", "cancel_confirmation") in sent
+    assert ("members@ironhouse-gym.example", "cancel_confirmation") in sent
+    assert len(s["outbox"]) <= 5 and s["events"]
+    assert len([p for p in paths.archive.rglob("*") if p.is_file()]) == 13 and not any(paths.inbox.iterdir())
+
+    ledger = json.loads((paths.out / "ledger.json").read_text(encoding="utf-8"))
+    assert ledger["avoided"] == pytest.approx(expected["run"]["ledger_avoided_total"])
+    assert ledger["pending"] == pytest.approx(expected["run"]["ledger_pending_total"])
+    card = (paths.out / "today.md").read_text(encoding="utf-8")
+    assert "Ready for a yes" in card and "almond approve A-" in card
+
+
+def test_audit_chain_is_intact(env):
+    run(env)
+    ok, msg = verify(env.runs / "test-run" / "audit.jsonl")
+    assert ok, msg
+
+
+def test_rerun_does_not_pay_twice(env):
+    paths = env
+    run(paths)
+    materialise_doom_pile(paths, TODAY, sandbox_state(paths))  # same pile again, bank NOT reset
+    run(paths, run_id="test-run-2", hour=10)
+    assert len(sandbox_state(paths)["payments"]) == 2
+
+
+def test_kill_switch_stops_before_acting(env):
+    paths = env
+    paths.stop_file.write_text("stop", encoding="utf-8")
+    report = run(paths)
+    assert report.status == "halted" and "kill switch" in report.halt_reason
+    assert sandbox_state(paths)["payments"] == []
+
+
+def test_compromised_planner_cannot_break_policy(env):
+    """A planner that picks EVERY option still can't exceed policy: options are pre-filtered and re-checked."""
+    paths = env
+
+    class Greedy(ScriptedBackend):
+        async def complete(self, **kw):
+            meta = kw.get("meta") or {}
+            if meta.get("stage") == "plan":
+                ids = kw["json_schema"]["properties"]["chosen"]["items"]["enum"]
+                kw["meta"] = {**meta, "default": {"chosen": ids, "review_title": None, "review_first_step": None,
+                                                   "review_minutes": None, "note": "choose everything"}}
+            return await super().complete(**kw)
+
+    run(paths, Greedy())
+    s = sandbox_state(paths)
+    assert sum(p["amount"] for p in s["payments"]) <= 400
+    assert {p["payee_id"] for p in s["payments"]} <= {"P-BRIGHTWAVE", "P-RIVERSIDE"}
+    assert len(s["outbox"]) <= 5
+    assert sum(1 for x in s["subscriptions"] if x["status"] == "cancelled") <= 3

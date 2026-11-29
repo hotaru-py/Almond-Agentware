@@ -24,5 +24,5 @@ def test_version():
 
 def test_unimplemented_commands_exit_nonzero():
     # A stub must never look like a success.
-    result = runner.invoke(app, ["run"])
+    result = runner.invoke(app, ["watch"])
     assert result.exit_code == 2

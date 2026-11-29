@@ -1,1 +1,363 @@
-"""Blind actor: bounded tool loop over structured fields; propose -> policy -> execute -> verify (P3)."""
+"""The actor: decides what to do for one work item, then does it (propose -> policy -> execute -> verify).
+
+How decisions are made:
+  1. Code lists the candidate actions for the item, with arguments filled from VERIFIED data
+     (grounded fields, reconciliation findings, the sandbox's own records). Each candidate is
+     pre-checked by the policy; only allowed ones are offered. "Ask the person" is always offered.
+  2. The model chooses which candidates to carry out (structured output, ids from an enum), and
+     writes the review card text if it asks the person. It never sees raw document text and can't
+     invent arguments, so a successful prompt injection has nothing to pull on.
+  3. Each chosen action is re-checked by the policy, executed with an idempotency key, read back to
+     verify, and written to the audit log.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+from datetime import date, datetime
+from pathlib import Path
+from typing import Any, Optional
+
+from almond.llm.base import BudgetExceeded, GuardedLLM, LLMError
+from almond.policy import ItemContext, Policy
+from almond.reconcile import Finding
+from almond.safety.audit import AuditLog
+from almond.schemas import DocumentRecord
+from almond.templates import render
+from almond.tools.actions import Sandbox, ToolFailed, idem_key, reminder_chain
+
+TOOL_ORDER = ["pay_bill", "stage_for_approval", "cancel_subscription", "send_email", "create_reminder_chain", "add_to_review"]
+
+
+@dataclass
+class Option:
+    id: str
+    tool: str
+    args: dict
+    label: str
+    recommended: bool
+
+
+@dataclass
+class WorkItem:
+    name: str
+    record: Optional[DocumentRecord]
+    flags: set[str]
+    findings: list[Finding]
+    review_reason: Optional[str] = None  # set when the reader itself couldn't be trusted
+    source: str = "document"  # document | finding
+
+
+@dataclass
+class ItemResult:
+    name: str
+    state: str = "done"  # done | awaiting_approval | review | quarantined
+    actions: list[dict] = field(default_factory=list)
+    reviews: list[dict] = field(default_factory=list)
+    note: str = ""
+
+
+# --- option enumeration ----------------------------------------------------------------------------
+
+
+def _fmt_day(iso: str) -> str:
+    d = date.fromisoformat(iso[:10])
+    return f"{d:%a} {d.day} {d:%b}"
+
+
+def build_options(item: WorkItem, policy: Policy, ctx: ItemContext, profile: dict, sender: str) -> list[Option]:
+    rec, cands = item.record, []
+
+    def add(tool: str, args: dict, label: str, recommended: bool) -> None:
+        cands.append((tool, args, label, recommended))
+
+    if rec:
+        payee = ctx.finding("payee_match")
+        ref = (rec.account_ref or rec.invoice_id or "")[:64]
+        if rec.doc_type == "bill" and payee and rec.amount_due is not None:
+            pid = payee.data["payee_id"]
+            add("pay_bill", {"payee_id": pid, "amount": rec.amount_due, "reference": ref},
+                f"Pay £{rec.amount_due:.2f} to {rec.payee_name or rec.sender_name}", True)
+            add("stage_for_approval", {"kind": "payment", "payee_id": pid, "amount": rec.amount_due, "reference": ref},
+                f"Prepare £{rec.amount_due:.2f} to {rec.payee_name or rec.sender_name} for your yes", True)
+        if rec.due_date and rec.doc_type in ("bill", "fine"):
+            add("create_reminder_chain", {"kind": "bill", "at": rec.due_date, "title": f"{rec.sender_name or 'Bill'} due"},
+                f"Reminders before {_fmt_day(rec.due_date)}", rec.doc_type == "fine")
+        if rec.deadline_date:
+            add("create_reminder_chain", {"kind": "deadline", "at": rec.deadline_date,
+                                          "title": (rec.deadline_what or f"{rec.sender_name or 'Deadline'}")[:100]},
+                f"Reminders before {_fmt_day(rec.deadline_date)}", True)
+        if rec.renewal_date and rec.doc_type in ("renewal_notice", "renewal_offer", "subscription_renewal"):
+            add("create_reminder_chain", {"kind": "renewal", "at": rec.renewal_date,
+                                          "title": f"{rec.subscription_name or rec.sender_name or 'Renewal'} renews"},
+                f"Reminders before the renewal on {_fmt_day(rec.renewal_date)}",
+                rec.doc_type == "renewal_notice")
+        if rec.doc_type == "appointment" and rec.appointment_start:
+            add("create_reminder_chain", {"kind": "appointment", "at": rec.appointment_start,
+                                          "title": f"Appointment: {rec.sender_name or 'appointment'}"},
+                f"Add the appointment and leave-on-time reminders", True)
+            if rec.sender_email:
+                subj, body = render("confirm_appointment", {"start": rec.appointment_start}, sender)
+                add("send_email", {"to": rec.sender_email, "template": "confirm_appointment", "subject": subj, "body": body},
+                    f"Email {rec.sender_name} to confirm", True)
+
+    for f in item.findings:
+        d = f.data
+        if f.kind == "cheaper_plan":
+            add("stage_for_approval", {"kind": "plan_switch", "vendor": d["vendor"], "plan": d["plan"], "saving": d["saving"]},
+                f"Prepare the switch to {d['plan']} (saves about £{d['saving']:.0f}/yr) for your yes", True)
+        elif f.kind in ("unused_subscription", "duplicate_subscription"):
+            add("cancel_subscription", {"subscription_id": d["subscription_id"], "contact": d.get("contact"),
+                                        "name": d["name"], "yearly_cost": d["yearly_cost"]},
+                f"Cancel {d['name']} (£{d['monthly_cost']:.2f}/month)", True)
+            if d.get("contact") and item.source == "document":
+                subj, body = render("cancel_confirmation", {"name": d["name"]}, sender)
+                add("send_email", {"to": d["contact"], "template": "cancel_confirmation", "subject": subj, "body": body},
+                    f"Ask {d['name']} to confirm the cancellation", True)
+        elif f.kind == "duplicate_charge" and d.get("contact"):
+            subj, body = render("dispute_duplicate", d, sender)
+            add("send_email", {"to": d["contact"], "template": "dispute_duplicate", "subject": subj, "body": body,
+                               "amount": d["amount"]},
+                f"Email {d['merchant']} to refund the duplicate £{d['amount']:.2f}", True)
+        elif f.kind == "price_hike" and d.get("contact"):
+            subj, body = render("request_quote", {**d, "ref": rec.account_ref if rec else None,
+                                                  "renewal_date": rec.renewal_date if rec else None}, sender)
+            add("send_email", {"to": d["contact"], "template": "request_quote", "subject": subj, "body": body},
+                f"Ask {rec.sender_name if rec else 'them'} for a better price", True)
+
+    options: list[Option] = []
+    for tool, args, label, rec_flag in cands:
+        allowed = policy.check(tool, args, ctx).allow
+        if not allowed and tool == "send_email" and args.get("template") == "cancel_confirmation":
+            # Its precondition is a cancellation offered just above; execution re-checks after the cancel happens.
+            allowed = any(o.tool == "cancel_subscription" and o.args.get("contact") == args["to"] for o in options)                 and policy.check(tool, args, ctx).rule == "template_precondition"
+        if allowed:
+            options.append(Option(f"o{len(options) + 1}", tool, args, label, rec_flag))
+    # Asking the person is always possible; recommended when nothing safe is left or something looked off.
+    # Ask when something looked off, or when the item needs a person and Almond can't do more than remind.
+    does_something = any(o.recommended and o.tool != "create_reminder_chain" for o in options)
+    needs_human = bool(item.review_reason) or (_wants_attention(item) and not does_something)
+    options.append(Option(f"o{len(options) + 1}", "add_to_review", default_review(item), "Ask Sam to look at this", needs_human))
+    return options
+
+
+def _wants_attention(item: WorkItem) -> bool:
+    rec = item.record
+    if item.review_reason or item.flags & {"injection_suspected", "payee_details_changed", "conflict", "amount_inconsistent"}:
+        return True
+    if not rec:
+        return True
+    if rec.doc_type in ("out_of_scope", "bank_statement"):
+        return False
+    if rec.doc_type in ("fine", "renewal_notice", "call_transcript"):
+        return True
+    if rec.doc_type == "bill":  # a bill we couldn't pay or stage
+        return True
+    if rec.doc_type == "renewal_offer":
+        return any(f.kind == "unknown_vendor_offer" for f in item.findings)
+    return False
+
+
+def default_review(item: WorkItem) -> dict:
+    rec = item.record
+    due = (rec.due_date or rec.deadline_date or rec.renewal_date) if rec else None
+    if item.review_reason:
+        return {"title": f"Have a quick look at {item.name}", "why": item.review_reason, "first_step": f"Open {item.name}",
+                "minutes": 5, "due": due}
+    warn = next((f.summary for f in item.findings if f.kind in ("payee_details_changed", "unknown_payee", "conflict",
+                                                                  "payee_name_mismatch", "unknown_vendor_offer")), None)
+    if rec and rec.doc_type == "fine":
+        return {"title": "Decide what to do about the fine", "why": f"{rec.plain_summary.what_is_it} Fines always need a person to decide.",
+                "first_step": "Read the notice and choose: pay or challenge", "minutes": 10, "due": due}
+    if rec and rec.doc_type == "renewal_notice":
+        return {"title": f"Get ahead of: {(rec.deadline_what or rec.subscription_name or rec.sender_name or 'a renewal').lower()}",
+                "why": rec.plain_summary.what_is_it,
+                "first_step": "Put the documents you need in one place", "minutes": 15, "due": due}
+    why = warn or (item.flags and "This document had warning signs: " + ", ".join(sorted(item.flags))) \
+        or (rec.plain_summary.what_is_it if rec else "I couldn't read this one.")
+    return {"title": f"Check {rec.sender_name if rec and rec.sender_name else item.name}", "why": why,
+            "first_step": f"Open {item.name} in the archive", "minutes": 5, "due": due}
+
+
+# --- the planner (the model's part) -------------------------------------------------------------------
+
+PLANNER_SYSTEM = """You are Almond's planner. Almond handles life admin for {name}, who has ADHD, so that {name} has as little to do as possible.
+For ONE item you get verified facts and a list of options. Every option has already passed Almond's safety policy.
+Choose which options to carry out by listing their ids in `chosen`.
+
+How to choose:
+- Prefer doing things over reminding about them, and reminding over asking {name}. Options marked recommended are usually right.
+- Never choose both paying a bill and preparing the same payment for approval: if a direct payment is offered, pay it.
+- If the facts look wrong or suspicious, or nothing else fits, choose the option that asks {name}.
+- Out-of-scope documents need nothing: an empty `chosen` list is fine (Almond files them anyway).
+- If you choose to ask {name}, write review_title (under 8 words), review_first_step (one tiny, concrete action under 12 words)
+  and review_minutes (realistic). Calm and kind; no blame, no exclamation marks. Otherwise leave them null.
+- note: one short sentence for the log saying why."""
+
+
+def _facts(item: WorkItem) -> dict:
+    rec = item.record
+    keys = ("doc_type", "sender_name", "amount_due", "currency", "due_date", "late_fee", "subscription_name", "monthly_cost",
+            "renewal_date", "previous_amount", "new_amount", "appointment_start", "deadline_date", "deadline_what", "confidence")
+    facts: dict[str, Any] = {"item": item.name}
+    if rec:
+        facts.update({k: getattr(rec, k) for k in keys if getattr(rec, k) not in (None, [], "")})
+    facts["warning_flags"] = sorted(item.flags)
+    facts["findings"] = [f.summary for f in item.findings]
+    if item.review_reason:
+        facts["reader_problem"] = item.review_reason
+    return facts
+
+
+async def choose(llm: GuardedLLM, item: WorkItem, options: list[Option], person: str, effort: Optional[str]) -> dict:
+    ids = [o.id for o in options]
+    default = {"chosen": [o.id for o in options if o.recommended], "review_title": None, "review_first_step": None,
+               "review_minutes": None, "note": "Followed the recommended options."}
+    schema = {"type": "object", "properties": {
+        "chosen": {"type": "array", "items": {"type": "string", "enum": ids}},
+        "review_title": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "review_first_step": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "review_minutes": {"anyOf": [{"type": "integer"}, {"type": "null"}]},
+        "note": {"type": "string"}}}
+    user = ("Facts (verified):\n" + json.dumps(_facts(item), indent=1, default=str) + "\n\nOptions:\n"
+            + "\n".join(f"- {o.id}: {o.label}{'  (recommended)' if o.recommended else ''}" for o in options)
+            + "\n\nReturn your choice as JSON.")
+    resp = await llm.complete(system=PLANNER_SYSTEM.format(name=person), messages=[{"role": "user", "content": user}],
+                              json_schema=schema, max_tokens=2000, effort=effort,
+                              meta={"stage": "plan", "item": item.name, "default": default})
+    plan = resp.json()
+    plan["chosen"] = [c for c in dict.fromkeys(plan.get("chosen") or []) if c in ids]
+    return plan
+
+
+# --- execution -------------------------------------------------------------------------------------------
+
+
+@dataclass
+class Actor:
+    sandbox: Sandbox
+    policy: Policy
+    audit: AuditLog
+    llm: GuardedLLM
+    profile: dict
+    now: datetime
+    effort: Optional[str] = "medium"
+    ledger: list[dict] = field(default_factory=list)
+    reviews: list[dict] = field(default_factory=list)
+
+    @property
+    def person(self) -> str:
+        return self.profile.get("name", "Sam")
+
+    @property
+    def sender(self) -> str:
+        return self.profile.get("full_name", self.person)
+
+    async def handle(self, item: WorkItem, world: dict) -> ItemResult:
+        ctx = ItemContext(item.name, item.record, item.flags, item.findings, world)
+        res = ItemResult(item.name)
+        options = build_options(item, self.policy, ctx, self.profile, self.sender)
+        self.audit.emit("options", item.name, options=[{"id": o.id, "tool": o.tool, "label": o.label,
+                                                        "recommended": o.recommended} for o in options])
+        try:
+            plan = await choose(self.llm, item, options, self.person, self.effort)
+        except BudgetExceeded:
+            raise
+        except (LLMError, ValueError) as e:
+            # The planner failing is not a reason to guess: ask the person.
+            plan = {"chosen": [options[-1].id], "note": f"planner unavailable ({type(e).__name__}); asked Sam instead"}
+        self.audit.emit("plan", item.name, chosen=plan["chosen"], note=plan.get("note", ""))
+        res.note = plan.get("note", "")
+
+        by_id = {o.id: o for o in options}
+        review_opt = options[-1]
+        if review_opt.recommended and review_opt.id not in plan["chosen"]:
+            # Rule, not suggestion: items that need a person (fines, warnings, things Almond can only remind
+            # about) always get a review card, whatever the model chose.
+            plan["chosen"].append(review_opt.id)
+            self.audit.emit("plan_amended", item.name, added=review_opt.id, reason="this item always needs a person")
+        chosen = sorted((by_id[c] for c in plan["chosen"]), key=lambda o: TOOL_ORDER.index(o.tool))
+        if any(o.tool == "pay_bill" for o in chosen):  # never both pay and stage the same bill
+            chosen = [o for o in chosen if not (o.tool == "stage_for_approval" and o.args.get("kind") == "payment")]
+        for opt in chosen:
+            args = dict(opt.args)
+            if opt.tool == "add_to_review":
+                args.update({k: v for k, v in {"title": plan.get("review_title"), "first_step": plan.get("review_first_step"),
+                                               "minutes": plan.get("review_minutes")}.items() if v})
+            await self._execute(opt.tool, args, item, ctx, res)
+
+        if any(a["tool"] != "add_to_review" and not a["ok"] for a in res.actions) and not res.reviews:
+            failed = next(a for a in res.actions if not a["ok"])
+            review = default_review(item) | {"why": f"I tried to {failed['tool'].replace('_', ' ')} but it didn't go through: {failed['reason']}"}
+            await self._execute("add_to_review", review, item, ctx, res)
+        res.state = "review" if res.reviews else ("awaiting_approval" if any(
+            a["tool"] == "stage_for_approval" and a["ok"] for a in res.actions) else "done")
+        self.audit.emit("item_terminal", item.name, state=res.state)
+        return res
+
+    async def _execute(self, tool: str, args: dict, item: WorkItem, ctx: ItemContext, res: ItemResult) -> None:
+        decision = self.policy.check(tool, args, ctx)
+        self.audit.emit("policy_decision", item.name, tool=tool, allow=decision.allow, rule=decision.rule, reason=decision.reason)
+        entry = {"tool": tool, "args": {k: v for k, v in args.items() if k != "body"}, "ok": False, "reason": decision.reason}
+        if not decision.allow:
+            res.actions.append(entry)
+            return
+        try:
+            result = await self._run_tool(tool, args, item)
+        except ToolFailed as e:
+            entry["reason"] = str(e)
+            self.audit.emit("tool_result", item.name, tool=tool, ok=False, error=str(e))
+            res.actions.append(entry)
+            return
+        entry.update(ok=result.get("ok", True), result=result.get("data"), verified=result.get("verified"))
+        self.audit.emit("tool_result", item.name, tool=tool, ok=entry["ok"], verified=entry.get("verified"),
+                        result=result.get("data"))
+        res.actions.append(entry)
+        if entry["ok"]:
+            self.policy.record(tool, args, result.get("data") or {})
+            self._ledger(tool, args, item)
+            if tool == "add_to_review":
+                res.reviews.append(result["data"])
+
+    async def _run_tool(self, tool: str, a: dict, item: WorkItem) -> dict:
+        key = idem_key(tool, item.name, {k: v for k, v in a.items() if k not in ("body", "subject")})
+        if tool == "pay_bill":
+            r = await self.sandbox.pay_bill(a["payee_id"], float(a["amount"]), a.get("reference", ""), key)
+        elif tool == "stage_for_approval":
+            payload = {k: v for k, v in a.items() if k != "kind"}
+            reason = (f"Over your automatic limit: £{a['amount']:.2f}" if a["kind"] == "payment"
+                      else f"Switch to {a['plan']}, saves about £{a['saving']:.0f} a year")
+            r = await self.sandbox.stage(a["kind"], payload, reason, key)
+        elif tool == "cancel_subscription":
+            r = await self.sandbox.cancel_subscription(a["subscription_id"])
+        elif tool == "send_email":
+            r = await self.sandbox.send_email(a["to"], a["subject"], a["body"], a["template"], key)
+        elif tool == "create_reminder_chain":
+            events = reminder_chain(a["kind"], a["at"], a["title"], self.profile, self.now)
+            r = await self.sandbox.create_events(events, key)
+        elif tool == "add_to_review":
+            review = {"id": f"R-{len(self.reviews) + 1}", "item": item.name, **{k: a.get(k) for k in
+                                                                               ("title", "why", "first_step", "minutes", "due")}}
+            self.reviews.append(review)
+            return {"ok": True, "data": review, "verified": True}
+        else:
+            raise ToolFailed(f"no such tool {tool}")
+        if not r.ok:
+            raise ToolFailed(r.error or "verification failed")
+        return {"ok": True, "data": r.data, "verified": r.verified}
+
+    def _ledger(self, tool: str, a: dict, item: WorkItem) -> None:
+        rec = item.record
+        if tool == "pay_bill" and rec and rec.late_fee and rec.due_date and date.fromisoformat(rec.due_date) >= self.now.date():
+            self.ledger.append({"type": "late_fee_avoided", "amount": rec.late_fee, "item": item.name,
+                                "basis": f"Paid before the due date; the bill adds £{rec.late_fee:.2f} if late."})
+        elif tool == "cancel_subscription":
+            self.ledger.append({"type": "subscription_cancelled", "amount": a["yearly_cost"], "item": item.name,
+                                "basis": f"{a['name']} would have cost £{a['yearly_cost']:.2f} over the next year."})
+        elif tool == "send_email" and a["template"] == "dispute_duplicate":
+            self.ledger.append({"type": "duplicate_charge_disputed", "amount": a["amount"], "item": item.name,
+                                "basis": "Refund requested for a charge taken twice."})
+        elif tool == "stage_for_approval" and a["kind"] == "plan_switch":
+            self.ledger.append({"type": "plan_switch_pending", "amount": a["saving"], "item": item.name, "pending": True,
+                                "basis": f"Saves about £{a['saving']:.0f} a year once you approve."})

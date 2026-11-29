@@ -47,7 +47,13 @@ class ScriptedBackend:
             if isinstance(entry, Exception):
                 raise entry
         else:
-            entry = self._load(stage, item)
+            try:
+                entry = self._load(stage, item)
+            except ScriptMissing:
+                # Planning requests carry a deterministic default (the recommended options); the mock echoes it.
+                if "default" not in meta:
+                    raise
+                entry = {"json": meta["default"]}
         entry = _render(entry)
         if "json" in entry:
             return self._resp(text=json.dumps(entry["json"]))

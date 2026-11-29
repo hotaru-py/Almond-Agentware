@@ -43,7 +43,9 @@ class Settings:
             max_cost_usd=float(os.environ.get("ALMOND_MAX_COST_USD", "1.00") or 1.0),
             sandbox_url=os.environ.get("ALMOND_SANDBOX_URL", "http://127.0.0.1:8765").rstrip("/"),
             reader_effort=os.environ.get("ALMOND_READER_EFFORT", "low"),
-            actor_effort=os.environ.get("ALMOND_ACTOR_EFFORT", "medium"),
+            # Local models: thinking off for the planner too (it picks ids from a short list; thinking only
+            # burns the output budget). Hosted models default to medium.
+            actor_effort=os.environ.get("ALMOND_ACTOR_EFFORT", "low" if llm == "ollama" else "medium"),
             anthropic_api_key=os.environ.get("ANTHROPIC_API_KEY") or None,
             openai_api_key=os.environ.get("OPENAI_API_KEY") or None,
         )

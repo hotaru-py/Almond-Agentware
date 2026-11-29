@@ -1,1 +1,82 @@
-"""Today card (<= N calm items), ADHD-tax ledger, review queue output (P3)."""
+"""The Today card: the only thing the person has to look at. Few items, calm words, first steps."""
+
+from __future__ import annotations
+
+import json
+from datetime import date
+from pathlib import Path
+from typing import Any, Optional
+
+
+def _day(iso: Optional[str]) -> str:
+    if not iso:
+        return ""
+    d = date.fromisoformat(iso[:10])
+    return f"{d:%a} {d.day} {d:%b}"
+
+
+def _handled_lines(results: list[Any], filed: int) -> list[str]:
+    lines, reminders = [], 0
+    for r in results:
+        for a in r.actions:
+            if not a["ok"]:
+                continue
+            t, args = a["tool"], a["args"]
+            if t == "pay_bill":
+                lines.append(f"Paid £{args['amount']:.2f} (ref {args.get('reference') or 'n/a'}), checked with the bank.")
+            elif t == "cancel_subscription":
+                lines.append(f"Cancelled {args['name']}.")
+            elif t == "send_email":
+                lines.append(f"Emailed {args['to']} ({args['template'].replace('_', ' ')}).")
+            elif t == "create_reminder_chain":
+                reminders += len((a.get("result") or {}).get("events", []))
+    if reminders:
+        lines.append(f"Added {reminders} reminders to your calendar (files in out/calendar/).")
+    if filed:
+        lines.append(f"Filed {filed} document{'s' if filed != 1 else ''} in archive/.")
+    return lines
+
+
+def write_digest(out_dir: Path, *, person: str, today: date, total_docs: int, results: list[Any], reviews: list[dict],
+                 approvals: list[dict], ledger: list[dict], filed: int, max_todos: int = 3,
+                 halted: Optional[str] = None) -> str:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    pending = [a for a in approvals if a["status"] == "pending"]
+    todos = sorted(reviews, key=lambda r: (r.get("due") is None, r.get("due") or ""))
+    avoided = round(sum(x["amount"] for x in ledger if not x.get("pending")), 2)
+    waiting = round(sum(x["amount"] for x in ledger if x.get("pending")), 2)
+
+    md = [f"# Today · {today:%A} {today.day} {today:%B}", ""]
+    if halted:
+        md += [f"> I stopped early: {halted}. Nothing else was changed after that point.", ""]
+    left = len(pending) + len(todos)
+    md += [f"Hi {person}. I went through **{total_docs} document{'s' if total_docs != 1 else ''}** in your pile. "
+           + ("Here's what's left for you." if left else "There's nothing left for you to do."), ""]
+    if pending:
+        md += ["## Ready for a yes", ""]
+        for a in pending:
+            p = a["payload"]
+            what = (f"Pay £{p['amount']:.2f} (ref {p.get('reference', '')})" if a["kind"] == "payment"
+                    else f"Switch {p['vendor'].title()} to {p['plan']}")
+            md.append(f"- **{what}**. {a['reason']}. Say yes with `almond approve {a['id']}`")
+        md.append("")
+    if todos:
+        md += [f"## Your to-dos ({min(len(todos), max_todos)} for now)", ""]
+        for i, r in enumerate(todos[:max_todos], start=1):
+            due = f" · by {_day(r['due'])}" if r.get("due") else ""
+            md += [f"{i}. **{r['title']}** · about {r.get('minutes') or 5} min{due}",
+                   f"   First step: {r.get('first_step') or 'Open it and have a look'}",
+                   f"   Why: {r.get('why') or ''}", ""]
+        if len(todos) > max_todos:
+            md += [f"_{len(todos) - max_todos} more can wait; they're in out/review.json._", ""]
+    handled = _handled_lines(results, filed)
+    if handled:
+        md += ["## What I handled", ""] + [f"- {h}" for h in handled] + [""]
+    md += ["## ADHD tax avoided", "", f"**£{avoided:,.2f}** this time"
+           + (f", plus £{waiting:,.2f} once you say yes." if waiting else "."), ""]
+    text = "\n".join(md)
+    (out_dir / "today.md").write_text(text, encoding="utf-8")
+    (out_dir / "review.json").write_text(json.dumps(todos, indent=2, default=str), encoding="utf-8")
+    (out_dir / "ledger.json").write_text(json.dumps({"avoided": avoided, "pending": waiting, "entries": ledger},
+                                                    indent=2, default=str), encoding="utf-8")
+    return text

@@ -36,8 +36,9 @@ documents:
   05_ironhouse_gym.eml:
     doc_type: subscription_renewal
     findings: [unused_subscription]
-    actions: [cancel_subscription, file_document]
+    actions: [cancel_subscription, send_email, file_document]
     cancel: S-IRONHOUSE
+    email: {to: members@ironhouse-gym.example, template: cancel_confirmation}
     ledger: {type: subscription_cancelled, amount: 468.00}
     terminal: done
 

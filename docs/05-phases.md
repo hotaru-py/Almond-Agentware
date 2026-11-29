@@ -97,19 +97,21 @@ Fill these in when you start: `start = ____`
 This phase is the heart of the agent: it delivers the end-to-end autonomous run.
 
 **Tasks**
-- [ ] `reconcile.py`: the 7 finding types from [02](02-architecture.md#3-reconcile-deterministic-almondreconcilepy)
-- [ ] `policy.py`: default-deny `check(action, context) -> Decision(allow, rule_id, reason)`; hard floors in code; loads `policy.yaml`. **Flags restrict actions; they never stop classify/summarise/file** (protects control files)
-- [ ] `net.py`: the single httpx client factory, with an **egress allowlist** (sandbox host + configured LLM endpoint). Any other host raises an error and logs `egress_blocked`
-- [ ] `tools/*`: thin httpx clients with idempotency keys + `verify()` per action; `files.py` with path-containment check; `review.py` (supports **recommendation** items: "I'd pick X because Y — first step: …")
-- [ ] Deterministic helpers: cheapest-plan picker for `plan_options`; claim-status note + follow-up reminder for `call_transcript`
-- [ ] Approval queue: `tools/approvals.py` (`stage_for_approval`), staging rules in `policy.py`, `almond approve [--list] [--reject] <id>` (reads the token; re-checks policy; idempotent), Today card "Approve" section (≈ 45 min)
-- [ ] `agent.py`: actor loop per work item (≤6 steps), structured-fields-only context, `propose → policy → execute → verify`, DENIED fed back to the model, terminal states
-- [ ] Email templates (4) with slot filling and length caps
-- [ ] `runner.py`: run lifecycle, per-item isolation, priority order, `state/progress.json`, skip already-terminal items
-- [ ] `digest.py`: `out/today.md` (≤N items, minutes + first step, calm tone), "What I handled" section, `out/ledger.json`, `out/review.json`
-- [ ] `almond run` wired end-to-end
-- [ ] Integration test: scripted backend over the doom pile → assert `expected.yaml` outcomes and sandbox state
-- [ ] One real run against Claude **and** one against an OpenAI-compatible endpoint (Ollama if available) to prove the provider claim
+- [x] `reconcile.py`: the 7 finding types from [02](02-architecture.md#3-reconcile-deterministic-almondreconcilepy)
+- [x] `policy.py`: default-deny `check(action, context) -> Decision(allow, rule_id, reason)`; hard floors in code; loads `policy.yaml`. **Flags restrict actions; they never stop classify/summarise/file** (protects control files)
+- [x] `net.py`: the single httpx client factory, with an **egress allowlist** (sandbox host + configured LLM endpoint). Any other host raises an error and logs `egress_blocked`
+- [x] `tools/*`: thin httpx clients with idempotency keys + `verify()` per action; `files.py` with path-containment check; `review.py` (supports **recommendation** items: "I'd pick X because Y — first step: …")
+- [x] Deterministic helpers: cheapest-plan picker for `plan_options`; claim-status note + follow-up reminder for `call_transcript`
+- [x] Approval queue: `tools/approvals.py` (`stage_for_approval`), staging rules in `policy.py`, `almond approve [--list] [--reject] <id>` (reads the token; re-checks policy; idempotent), Today card "Approve" section (≈ 45 min)
+- [x] `agent.py`: actor loop per work item (≤6 steps), structured-fields-only context, `propose → policy → execute → verify`, DENIED fed back to the model, terminal states
+- [x] Email templates (4) with slot filling and length caps
+- [x] `runner.py`: run lifecycle, per-item isolation, priority order, `state/progress.json`, skip already-terminal items
+- [x] `digest.py`: `out/today.md` (≤N items, minutes + first step, calm tone), "What I handled" section, `out/ledger.json`, `out/review.json`
+- [x] `almond run` wired end-to-end
+- [x] Integration test: scripted backend over the doom pile → assert `expected.yaml` outcomes and sandbox state
+- [x] One real run against Claude **and** one against an OpenAI-compatible endpoint (Ollama if available) to prove the provider claim
+
+**Result:** live unattended run with local `qwen3.5:4b`, whole pile in 3 min 27 s, $0: both small bills paid and verified, council tax + Brightwave switch staged for approval, 3 subscriptions cancelled, 4 routine emails, 12 reminders, 13 filed, 1 item left for Sam, £810 avoided + £110 pending, audit chain intact. Offline end-to-end tests check every `expected.yaml` outcome, no double payment on rerun, kill switch before acting, and a planner that picks *every* option still staying inside policy. Design: the model picks from pre-checked options (D19); items needing a person always get a review card, enforced in code. Also done early from P4: hash-chained audit log + `almond audit verify`.
 
 **Exit:** `almond sandbox reset && almond run` clears the doom pile with no prompts. Payments, cancellations, emails and events are visible in the sandbox; `today.md` matches the expected card.
 

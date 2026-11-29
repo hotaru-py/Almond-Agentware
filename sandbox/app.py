@@ -178,6 +178,11 @@ def vendor_cancel(sub_id: str) -> dict:
         return sub
 
 
+@app.get("/vendors/plans")
+def vendor_all_plans() -> dict:
+    return st.load(_paths())["plans"]
+
+
 @app.get("/vendors/{vendor}/plans")
 def vendor_plans(vendor: str) -> dict:
     plans = st.load(_paths())["plans"].get(vendor)
