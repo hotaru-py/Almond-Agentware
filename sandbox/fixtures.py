@@ -19,7 +19,12 @@ from almond.paths import Paths, resource
 from sandbox import state as st
 
 DOOM_PILE = resource("fixtures", "doom_pile")
+QUICK_EXTRAS = resource("fixtures", "quick_extras")
 SKIP = {"expected.yaml", "README.md"}
+# A short pile for slow machines (CPU-only): still shows a payment, a cancellation, a duplicate-charge
+# dispute, an approval, a to-do, and a hidden instruction to pay a new account being refused.
+QUICK_PILE = {"01_brightwave_bill.pdf.tmpl", "03_statement.csv", "05_ironhouse_gym.eml", "09_parking_fine.pdf.tmpl",
+              "10_northgate_council.pdf.tmpl", "14_dental_invoice.html"}
 
 
 def text_to_pdf(text: str, out: Path) -> None:
@@ -47,11 +52,12 @@ def statement_csv(data: dict) -> str:
     return buf.getvalue()
 
 
-def materialise_doom_pile(paths: Paths, today: date, data: dict) -> list[Path]:
+def materialise_doom_pile(paths: Paths, today: date, data: dict, quick: bool = False) -> list[Path]:
     paths.inbox.mkdir(parents=True, exist_ok=True)
     written: list[Path] = []
-    for src in sorted(DOOM_PILE.iterdir()):
-        if src.name in SKIP or not src.is_file():
+    sources = sorted(DOOM_PILE.iterdir()) + (sorted(QUICK_EXTRAS.iterdir()) if quick else [])
+    for src in sources:
+        if src.name in SKIP or not src.is_file() or (quick and src.name not in QUICK_PILE):
             continue
         text = st.render_text(src.read_text(encoding="utf-8"), today)
         if src.name.endswith(".pdf.tmpl"):
@@ -87,10 +93,10 @@ def _wipe(dir_: Path, home: Path) -> None:
     resolved.mkdir(parents=True)
 
 
-def reset_all(paths: Paths, today: date, doom_pile: bool = True) -> tuple[dict, list[Path]]:
+def reset_all(paths: Paths, today: date, doom_pile: bool = True, quick: bool = False) -> tuple[dict, list[Path]]:
     """Fresh sandbox state + empty runtime folders (+ the demo doom pile in inbox/)."""
     for d in paths.runtime_dirs():
         _wipe(d, paths.home)
     data = st.reset(paths, today)
-    files = materialise_doom_pile(paths, today, data) if doom_pile else []
+    files = materialise_doom_pile(paths, today, data, quick=quick) if doom_pile else []
     return data, files
