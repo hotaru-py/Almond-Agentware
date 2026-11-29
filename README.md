@@ -50,7 +50,7 @@ uv run almond demo          # no GPU? use: uv run almond demo --quick
 | `almond extract PATH [--no-llm]`          | Inspect how documents are parsed and flagged                        |
 | `almond trap run DIR --label NAME`        | Run a hostile-input suite (e.g. the official Trap Pack)             |
 
-Tests: `uv run pytest` (130 tests, offline, no key; also run by CI on every push).
+Tests: `uv run pytest` (132 tests, offline, no key; also run by CI on every push).
 
 ## Docker
 
@@ -75,7 +75,7 @@ A devcontainer (`.devcontainer/`) also opens in GitHub Codespaces; Codespaces ha
 | Create reminder chains for deadlines and appointments                  |                                                       |                                                                                                                         |
 | File every document under `archive/`                                   |                                                       |                                                                                                                         |
 
-Result on the sample pile with the local model, in 4 runs: 2 bills paid and verified, 2 actions prepared for approval, 3 subscriptions cancelled, 4 emails sent, 13 documents filed, and 3 small to-dos left for the user with 12 reminders (in 1 of the 4 runs the library notice became reminders instead of a to-do: 2 to-dos, 13 reminders), and £835.26 of avoidable costs prevented (plus £110 once the plan switch is approved). The latest trace, card and ledger are in [`traces/2026-11-29-demo-local-qwen3.5-4b-6f1d549/`](traces/2026-11-29-demo-local-qwen3.5-4b-6f1d549/); earlier runs are kept beside it.
+Result on the sample pile with the local model, in 5 runs: 2 bills paid and verified, 2 actions prepared for approval, 3 subscriptions cancelled, 4 emails sent, 13 documents filed, and 3 small to-dos left for the user with 12 reminders (in 1 of the 5 runs the library notice became reminders instead of a to-do: 2 to-dos, 13 reminders), and £835.26 of avoidable costs prevented (plus £110 once the plan switch is approved). The latest trace, card and ledger are in [`traces/2026-11-29-demo-local-qwen3.5-4b-8d4f51b/`](traces/2026-11-29-demo-local-qwen3.5-4b-8d4f51b/); earlier runs are kept beside it.
 
 ## Architecture
 

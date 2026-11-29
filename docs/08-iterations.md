@@ -101,5 +101,10 @@ The Today card is what judges and the video show, so it was read line by line af
 | K3 | Where the saving comes from | The ADHD-tax total is broken down on the card (subscriptions, refund requests, late fees); each entry's basis was already in `ledger.json` |
 | K4 | Safety advice stays in code | Live, the model rewrote the hostile invoice's first step as "Open the letter from Dr. Okafor Dental". On documents with hostile flags the model may now reword only the title and the time; the first step stays "check it with them using contact details you already have" |
 | K5 | `almond approve` prints a sentence | Was a raw Python dict; now "A-1 approved. Paid £162.00 to Northgate Council Tax (ref NCT-88120456), payment PAY-2, completed." |
+| K6 | Every flag has plain words | Added `urgency_pressure`; a test fails if code can raise a flag that has no card text |
+| K7 | Readable renewal titles and plan-switch reason | Was "Get ahead of: kestlow passport services (fictional)" and "Switch Brightwave to Fixed Saver 12. Switch to Fixed Saver 12, …"; now "Get ahead of the Kestlow Passport Services renewal" and "Same supplier, saves about £110 a year" |
+| K8 | The work shows without a click | The collapsed "What I handled" on today.html now reads "Paid 2 bills, cancelled 3 subscriptions, sent 4 emails, added 12 reminders and filed 13 documents" |
 
 The video runbook in [07](07-demo-and-submission.md) was rewritten for the quick pile and rehearsed in scripted mode (demo with `--keep-serving`, approve, rerun).
+
+Fifth live full-pile run after K1-K8 (code `8d4f51b`, 233 s): the same outcomes as the README states. Trace: [`traces/2026-11-29-demo-local-qwen3.5-4b-8d4f51b/`](../traces/2026-11-29-demo-local-qwen3.5-4b-8d4f51b/).

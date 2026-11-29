@@ -1,0 +1,44 @@
+{
+  "avoided": 835.26,
+  "pending": 110.0,
+  "entries": [
+    {
+      "type": "subscription_cancelled",
+      "amount": 143.88,
+      "item": "04_flicknest_renewal.eml",
+      "basis": "FlickNest Standard would have cost \u00a3143.88 over the next year."
+    },
+    {
+      "type": "late_fee_avoided",
+      "amount": 25.0,
+      "item": "01_brightwave_bill.pdf",
+      "basis": "Paid before the due date; the bill adds \u00a325.00 if late."
+    },
+    {
+      "type": "plan_switch_pending",
+      "amount": 110.0,
+      "item": "13_brightwave_renewal.html",
+      "pending": true,
+      "approval_id": "A-2",
+      "basis": "Saves about \u00a3110 a year once you approve."
+    },
+    {
+      "type": "subscription_cancelled",
+      "amount": 155.88,
+      "item": "finding:S-LEXA",
+      "basis": "Lexa Language would have cost \u00a3155.88 over the next year."
+    },
+    {
+      "type": "duplicate_charge_disputed",
+      "amount": 42.5,
+      "item": "03_statement.csv",
+      "basis": "Refund requested for a charge taken twice."
+    },
+    {
+      "type": "subscription_cancelled",
+      "amount": 468.0,
+      "item": "05_ironhouse_gym.eml",
+      "basis": "IronHouse Gym would have cost \u00a3468.00 over the next year."
+    }
+  ]
+}
