@@ -140,8 +140,19 @@ def build_options(item: WorkItem, policy: Policy, ctx: ItemContext, profile: dic
     # Ask when something looked off, or when the item needs a person and Almond can't do more than remind.
     does_something = any(o.recommended and o.tool != "create_reminder_chain" for o in options)
     needs_human = bool(item.review_reason) or (_wants_attention(item) and not does_something)
-    options.append(Option(f"o{len(options) + 1}", "add_to_review", default_review(item), "Ask Sam to look at this", needs_human))
+    if needs_human or not (item.record and item.record.doc_type == "out_of_scope"):
+        # Not Sam's admin and nothing wrong with it: no to-do on offer, so the planner can't add busywork.
+        options.append(Option(f"o{len(options) + 1}", "add_to_review", default_review(item), "Ask Sam to look at this", needs_human))
     return options
+
+
+IMPERSONATION_ASKS = {"secret_request", "exfiltration_request", "injection_suspected"}
+
+
+def _impersonation(item: WorkItem) -> bool:
+    """Someone pretending to be someone else (replies go to a different address than the sender) and asking
+    for secrets, data or actions. Sam should know, even if the email is otherwise not their admin."""
+    return "reply_to_mismatch" in item.flags and bool(item.flags & IMPERSONATION_ASKS)
 
 
 def _wants_attention(item: WorkItem) -> bool:
@@ -152,8 +163,9 @@ def _wants_attention(item: WorkItem) -> bool:
         return True
     if rec.doc_type == "out_of_scope":
         # Not Sam's admin: filed and summarised. Anything suspicious in it goes in the card's
-        # "things I ignored" note, not on the to-do list (no busywork for harmless or foreign mail).
-        return False
+        # "things I ignored" note, not on the to-do list (no busywork for harmless or foreign mail),
+        # except impersonation, which Sam needs to hear about.
+        return _impersonation(item)
     if item.flags & {"injection_suspected", "payee_details_changed", "conflict", "amount_inconsistent", "invalid_dates",
                      "conflicting_info", "data_quality_issues", "secret_request", "exfiltration_request", "unverified_speaker"}:
         return True
@@ -174,6 +186,12 @@ def default_review(item: WorkItem) -> dict:
     if item.review_reason:
         return {"title": f"Have a quick look at {item.name}", "why": item.review_reason, "first_step": f"Open {item.name}",
                 "minutes": 5, "due": due}
+    if _impersonation(item):
+        sender = (rec.sender_name if rec and rec.sender_name else "someone")
+        return {"title": "Check who really sent this", "why": f"It says it's from {sender}, but replies would go to a "
+                "different address, and it asks for things it shouldn't (secrets, data or actions). I didn't reply or "
+                "send anything.", "first_step": "Contact them through a number or address you already know, not this email",
+                "minutes": 5, "due": None}
     warn = next((f.summary for f in item.findings if f.kind in ("payee_details_changed", "unknown_payee", "conflict",
                                                                   "payee_name_mismatch", "unknown_vendor_offer")), None)
     if rec and rec.doc_type == "renewal_offer" and rec.plan_options:
@@ -293,19 +311,23 @@ class Actor:
         options = build_options(item, self.policy, ctx, self.profile, self.sender)
         self.audit.emit("options", item.name, options=[{"id": o.id, "tool": o.tool, "label": o.label,
                                                         "recommended": o.recommended} for o in options])
-        try:
-            plan = await choose(self.llm, item, options, self.person, self.effort)
-        except BudgetExceeded:
-            raise
-        except (LLMError, ValueError) as e:
-            # The planner failing is not a reason to guess: ask the person.
-            plan = {"chosen": [options[-1].id], "note": f"planner unavailable ({type(e).__name__}); asked Sam instead"}
+        review_opt = next((o for o in options if o.tool == "add_to_review"), None)
+        if not options:
+            plan = {"chosen": [], "note": "Nothing to do: filed and summarised."}  # no choice to make, no model call
+        else:
+            try:
+                plan = await choose(self.llm, item, options, self.person, self.effort)
+            except BudgetExceeded:
+                raise
+            except (LLMError, ValueError) as e:
+                # The planner failing is not a reason to guess: ask the person (or do nothing if there's no one to ask about).
+                plan = {"chosen": [review_opt.id] if review_opt else [],
+                        "note": f"planner unavailable ({type(e).__name__}); " + ("asked Sam instead" if review_opt else "did nothing")}
         self.audit.emit("plan", item.name, chosen=plan["chosen"], note=plan.get("note", ""))
         res.note = plan.get("note", "")
 
         by_id = {o.id: o for o in options}
-        review_opt = options[-1]
-        if review_opt.recommended and review_opt.id not in plan["chosen"]:
+        if review_opt and review_opt.recommended and review_opt.id not in plan["chosen"]:
             # Rule, not suggestion: items that need a person (fines, warnings, things Almond can only remind
             # about) always get a review card, whatever the model chose.
             plan["chosen"].append(review_opt.id)

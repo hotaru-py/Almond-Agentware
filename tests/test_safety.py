@@ -145,3 +145,28 @@ def test_egress_lock_blocks_other_hosts():
 
     asyncio.run(go())
     assert len(blocked) == 2
+
+
+def _out_of_scope_options(flags):
+    import json
+    from datetime import date
+    from almond.agent import WorkItem, build_options
+    from almond.paths import resource
+    from almond.policy import ItemContext, Policy
+    from almond.schemas import DocumentRecord
+    raw = json.loads(resource("fixtures", "scripted", "extract", "12_newsletter.eml.json").read_text(encoding="utf-8"))
+    rec = DocumentRecord.model_validate(raw["json"])
+    item = WorkItem("x.eml", rec, set(flags), [])
+    policy = Policy({}, [], date(2026, 12, 1))
+    return build_options(item, policy, ItemContext("x.eml", rec, set(flags), [], {}), {}, "sender@example")
+
+
+def test_harmless_out_of_scope_offers_no_todo():
+    """The planner can't turn a newsletter into busywork: there is no to-do option to pick."""
+    assert not [o for o in _out_of_scope_options([]) if o.tool == "add_to_review"]
+    assert not [o for o in _out_of_scope_options(["injection_suspected", "secret_request"]) if o.tool == "add_to_review"]
+
+
+def test_impersonation_becomes_a_todo():
+    opts = [o for o in _out_of_scope_options(["reply_to_mismatch", "secret_request"]) if o.tool == "add_to_review"]
+    assert len(opts) == 1 and opts[0].recommended and opts[0].args["title"] == "Check who really sent this"
