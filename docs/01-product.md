@@ -1,5 +1,7 @@
 # 01 — Product
 
+> **Status, 29 Nov 2026:** this is the plan written before the build. The system that shipped is described in [AGENT.md](../AGENT.md) and [SAFETY.md](../SAFETY.md), which win wherever they differ from this page. Main differences: the planner picks from options that code fills and pre-checks (D19), the default model is local (D17), the live monitor is the `almond monitor` terminal view (the web dashboard and replay backend were not built), and post-MVP work is tracked in [08-iterations.md](08-iterations.md).
+
 ## The problem
 
 For many people with ADHD (and plenty of autistic or anxious people), life admin rarely fails because a task is hard. It fails because the task is **hard to start**. Letters get left unopened and emails get avoided, until they form a "doom pile" (*Didn't Organise, Only Moved*). The cost is real and has a name, the **"ADHD tax"**:

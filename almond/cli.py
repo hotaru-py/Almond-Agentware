@@ -497,7 +497,7 @@ def sandbox_serve(
     port: int = typer.Option(8765, help="Port."),
     allow_remote: bool = typer.Option(False, "--allow-remote", help="Permit binding a non-loopback address."),
 ) -> None:
-    """Start the mock services (and dashboard) on localhost."""
+    """Start the mock services on localhost."""
     import uvicorn
 
     from almond.paths import Paths

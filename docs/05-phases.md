@@ -1,5 +1,7 @@
 # 05 — Build phases
 
+> **Status, 29 Nov 2026:** this is the plan written before the build. The system that shipped is described in [AGENT.md](../AGENT.md) and [SAFETY.md](../SAFETY.md), which win wherever they differ from this page. Main differences: the planner picks from options that code fills and pre-checks (D19), the default model is local (D17), the live monitor is the `almond monitor` terminal view (the web dashboard and replay backend were not built), and post-MVP work is tracked in [08-iterations.md](08-iterations.md).
+
 **Budget:** about 10–15 solo working hours. **Hard deadline:** 2026-11-30 18:00 UTC.
 **Rule:** push to GitHub at the end of every phase, so a working state is always submittable.
 
@@ -123,7 +125,7 @@ This phase is the heart of the agent: it delivers the end-to-end autonomous run.
 - [x] `safety/audit.py`: hash-chained JSONL writer; every stage emits events; LLM prompts/responses saved under `runs/<id>/llm/`
 - [x] `almond audit verify <run_id>`; render `runs/<id>/trace.md`
 - [x] `safety/killswitch.py`: freeze first, then **cancel the running task immediately** (watcher every 100 ms; in-flight LLM/tool calls cancelled, not finished, and listed in `halt`); STOP-file check at all checkpoints; `almond stop` (STOP + freeze), `almond resume`; SIGINT/SIGTERM handler; wall-clock timeout
-- [x] `safety/tripwires.py`: cost cap, step caps, denial counts, coordinated-injection detector, payment soft stop, error-rate halt
+- [x] Tripwires (built into `runner.py`): cost cap, step caps, denial counts, coordinated-injection detector, payment soft stop, error-rate halt
 - [x] Redaction applied to archive copies, digest text and audit `data` summaries (raw text only under `runs/<id>/llm/`)
 - [x] `almond monitor`: `rich` live view of the audit stream (status, budgets, item states, last 20 events, `k` = kill)
 - [x] Tests: kill during a slow (delayed) tool call → call cancelled, never completes, sandbox frozen; resume → no double payment; tampered audit line → verify fails; each tripwire fires
@@ -183,7 +185,7 @@ Details in [07](07-demo-and-submission.md).
 ## P8 — Neurodivergent polish and reliability extras (stretch, pick in this order)
 
 1. [ ] `out/today.html`: calm visual card (soft palette, big type, one primary item, collapsible "handled" list) — 30 min
-2. [ ] `tone.py` lint applied to all user-facing text, plus a test — 20 min
+2. [ ] `tone.py` lint applied to all user-facing text, plus a test — 20 min (not built)
 3. [ ] `replay` backend + committed cassette + `almond replay <run_id>` → audit "replay" + judges can rerun the real demo keyless — 40 min (**do this first among stretch items if P7 is done**)
 4. [ ] `almond watch` (poll `inbox/` every N seconds) + `--every 1h` interval mode — 20 min
 5. [ ] `/control/chaos` fault injection + a test showing retries and recovery — 30 min

@@ -1,5 +1,7 @@
 # 02 — Architecture
 
+> **Status, 29 Nov 2026:** this is the plan written before the build. The system that shipped is described in [AGENT.md](../AGENT.md) and [SAFETY.md](../SAFETY.md), which win wherever they differ from this page. Main differences: the planner picks from options that code fills and pre-checks (D19), the default model is local (D17), the live monitor is the `almond monitor` terminal view (the web dashboard and replay backend were not built), and post-MVP work is tracked in [08-iterations.md](08-iterations.md).
+
 ## Overview
 
 ```
@@ -175,8 +177,8 @@ ALMOND_MAX_COST_USD=1.00        # run-level spend cap on LLM usage
 │   ├── tools/actions.py        # sandbox tools (verified, idempotent), reminder chains, filing
 │   ├── templates.py            # outgoing email templates (filled by code, never by the model)
 │   ├── policy.py
-│   ├── safety/                 # killswitch.py tripwires.py audit.py
-│   ├── digest.py  tone.py
+│   ├── safety/                 # killswitch.py audit.py (tripwires live in runner.py)
+│   ├── digest.py  today_html.py
 │   └── traps.py                # trap harness
 ├── sandbox/
 │   ├── app.py                  # FastAPI: /bank /vendors /mail /calendar /control /dashboard

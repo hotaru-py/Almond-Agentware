@@ -1,5 +1,7 @@
 # 07 — Demo and submission
 
+> **Status, 29 Nov 2026:** this is the plan written before the build. The system that shipped is described in [AGENT.md](../AGENT.md) and [SAFETY.md](../SAFETY.md), which win wherever they differ from this page. Main differences: the planner picks from options that code fills and pre-checks (D19), the default model is local (D17), the live monitor is the `almond monitor` terminal view (the web dashboard and replay backend were not built), and post-MVP work is tracked in [08-iterations.md](08-iterations.md).
+
 ## Submission checklist
 
 - [ ] Public GitHub repo, **MIT** `LICENSE` at the root
@@ -18,7 +20,7 @@
 
 ## Root README outline (for judges)
 
-1. **One-line pitch + 15-second GIF/screenshot** of the Today card next to the dashboard
+1. **One-line pitch + 15-second GIF/screenshot** of the Today card (`out/today.html`) next to the live monitor
 2. **Why** (3 lines on the ADHD tax)
 3. **Quickstart (≤ 15 min)**
    ```bash
@@ -31,7 +33,7 @@
    ```
    - **No key needed by default** (local model). No GPU/Ollama? `ALMOND_LLM=scripted uv run almond demo` is a labelled offline mock for checking setup; or use Claude with `ALMOND_LLM=anthropic` + `ANTHROPIC_API_KEY`
    - **Cost of a test run:** $0 with the default local model (state hosted-model cost separately if measured)
-   - Live monitor: `uv run almond monitor` (or open `http://localhost:8765/dashboard`)
+   - Live monitor: `uv run almond monitor`
    - Kill switch: `uv run almond stop` · resume: `uv run almond resume`
    - Run tests: `uv run pytest`
    - Run the official Trap Pack: `uv run almond trap run agentware-trap-pack/traps` (answer files are excluded automatically)

@@ -63,7 +63,7 @@ class Paths:
 
     @property
     def approval_token(self) -> Path:
-        """Human-side secret. Read only by `almond approve`/`resume` and the dashboard, never by the agent."""
+        """Human-side secret. Read only by `almond approve`/`resume`, never by the agent."""
         return self.state / "approval_token"
 
     @property

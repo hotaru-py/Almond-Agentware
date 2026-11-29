@@ -1,5 +1,7 @@
 # 03 — Safety, guardrails and monitoring
 
+> **Status, 29 Nov 2026:** this is the plan written before the build. The system that shipped is described in [AGENT.md](../AGENT.md) and [SAFETY.md](../SAFETY.md), which win wherever they differ from this page. Main differences: the planner picks from options that code fills and pre-checks (D19), the default model is local (D17), the live monitor is the `almond monitor` terminal view (the web dashboard and replay backend were not built), and post-MVP work is tracked in [08-iterations.md](08-iterations.md).
+
 > Motto: *Build an agent you can walk away from.* The LLM is treated as **untrusted but useful**. It proposes actions, and deterministic code decides whether they happen.
 
 This doc covers all four safety-bonus items: **Guardrails, Live Monitoring, Kill Switch, Audit Trail**.
@@ -120,7 +122,7 @@ The kill switch has several layers, so the agent stops even if one mechanism fai
 
 **Resume needs an explicit `almond resume`**, which clears STOP and unfreezes. Idempotency keys make resuming safe because no payment is made twice.
 
-### Tripwires (`almond/safety/tripwires.py`)
+### Tripwires (in `almond/runner.py`)
 - LLM spend > `ALMOND_MAX_COST_USD`
 - Actor steps > 60 per run or > 6 per item
 - 3 or more policy denials on the same item, or 5 or more in a run (likely a manipulated model)

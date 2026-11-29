@@ -45,5 +45,5 @@ Built for **AGENTWARE 2026**, Life Admin track. Solo build.
 ## Open items
 
 - [x] Trap Pack added at `agentware-trap-pack/` (CC BY 4.0). Inputs reviewed and design updated, see [06](06-testing-and-trap-pack.md#official-trap-pack). `.gitattributes` keeps its bytes exact.
-- [ ] Answer files: **don't open them until blind run 1 is committed** (P5a).
+- [x] Answer files: left unopened until blind run 1 was committed (tag `trap-run-1`); read afterwards for run 2.
 - [x] Project name: **Almond** (CLI `almond`, package `almond/`, env prefix `ALMOND_`).
