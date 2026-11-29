@@ -50,6 +50,20 @@ def main(
     ),
 ) -> None:
     """Almond clears the doom pile: an autonomous, safe-by-default life-admin agent."""
+    _utf8_output()
+
+
+def _utf8_output() -> None:
+    """Windows pipes default to a legacy code page, which turns £ into garbage. Use UTF-8 everywhere."""
+    import sys
+
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure and (getattr(stream, "encoding", "") or "").lower().replace("-", "") != "utf8":
+            try:
+                reconfigure(encoding="utf-8", errors="replace")
+            except (ValueError, OSError):
+                pass
 
 
 # --- core run commands -------------------------------------------------------
@@ -135,17 +149,42 @@ def trap_run(
 
 @sandbox_app.command("serve")
 def sandbox_serve(
-    host: str = typer.Option("127.0.0.1", help="Bind address (keep local)."),
+    host: str = typer.Option("127.0.0.1", help="Bind address. Loopback only unless --allow-remote."),
     port: int = typer.Option(8765, help="Port."),
+    allow_remote: bool = typer.Option(False, "--allow-remote", help="Permit binding a non-loopback address."),
 ) -> None:
     """Start the mock services (and dashboard) on localhost."""
-    _not_yet("sandbox serve", "P1")
+    import uvicorn
+
+    from almond.paths import Paths
+
+    if host not in {"127.0.0.1", "localhost", "::1"} and not allow_remote:
+        typer.secho("Refusing to expose the sandbox beyond this machine. Pass --allow-remote if you really mean it.", err=True, fg=typer.colors.RED)
+        raise typer.Exit(code=1)
+    if not Paths.from_env().sandbox_state.exists():
+        typer.secho("No sandbox state yet. Run `almond sandbox reset` first.", err=True, fg=typer.colors.RED)
+        raise typer.Exit(code=1)
+    typer.echo(f"Almond sandbox on http://{host}:{port}  (Ctrl-C to stop)")
+    uvicorn.run("sandbox.app:app", host=host, port=port, log_level="warning")
 
 
 @sandbox_app.command("reset")
-def sandbox_reset() -> None:
-    """Restore the seed state and copy the demo doom pile into inbox/."""
-    _not_yet("sandbox reset", "P1")
+def sandbox_reset(
+    empty: bool = typer.Option(False, "--empty", help="Reset state but leave inbox/ empty (trap runs)."),
+) -> None:
+    """Restore the seed state, clear runtime folders, and put the demo doom pile in inbox/."""
+    from almond.paths import Paths, today
+    from sandbox.fixtures import reset_all
+
+    paths = Paths.from_env()
+    day = today()
+    data, files = reset_all(paths, day, doom_pile=not empty)
+    typer.echo(f"Sandbox reset for {day.isoformat()}: balance £{data['account']['balance']:.2f}, "
+               f"{len(data['payees'])} known payees, {len(data['subscriptions'])} subscriptions.")
+    typer.echo(f"Inbox: {len(files)} document(s) in {paths.inbox}")
+    for f in files:
+        typer.echo(f"  - {f.name}")
+    typer.echo(f"Human approval token written to {paths.approval_token} (the agent never reads it).")
 
 
 if __name__ == "__main__":  # pragma: no cover

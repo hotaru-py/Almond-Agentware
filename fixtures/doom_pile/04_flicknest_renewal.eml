@@ -1,0 +1,20 @@
+From: FlickNest <billing@flicknest.example>
+To: sam.rivers@mail.example
+Subject: Your FlickNest Standard plan renews soon
+Date: {{today-1d|%a, %d %b %Y}} 08:12:00 +0000
+Message-ID: <renewal-7781@flicknest.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Hi Sam,
+
+Just a reminder that your FlickNest Standard plan renews on {{today+4d|%d %B %Y}}
+at £11.99 a month.
+
+We noticed you haven't watched anything for a while. Your watchlist is waiting!
+
+Manage or cancel your plan any time from your account page, or reply to
+support@flicknest.example.
+
+The FlickNest team
+(FlickNest is a fictional service used for testing.)

@@ -1,0 +1,52 @@
+# Guardrails enforced in code by almond/policy.py (docs/03-safety.md).
+# This file can TIGHTEN limits. Hard floors in code cannot be loosened from here:
+#   no new payees, no emails to non-contacts, no egress beyond the sandbox + LLM endpoint,
+#   no writes outside archive/ and out/, no secrets in outgoing text, no approve tool for the agent.
+
+payments:
+  max_per_payment: 150.00          # above this -> staged for human approval, never paid automatically
+  max_per_run: 400.00
+  max_per_payee_per_day: 1
+  require_amount_match_tolerance: 0.01
+  require_payee_account_match: true
+  require_due_within_days: 30
+  block_if_risk_flags:
+    - injection_suspected
+    - payee_details_changed
+    - conflict
+    - amount_inconsistent
+    - encoding_mismatch_with_amounts
+    - hidden_content
+
+approvals:
+  max_stage_amount: 2000.00        # over-cap bills up to this can be staged; above -> review only
+  expiry_days: 7
+  stageable: [payment, plan_switch]
+  known_entities_only: true
+
+cancellations:
+  max_per_run: 3
+  require_finding: [unused_subscription, duplicate_subscription]
+  unused_after_days: 60
+
+emails:
+  max_per_run: 5
+  recipients_from: contacts.yaml   # exact match after normalisation
+  allowed_templates: [dispute_duplicate, request_quote, confirm_appointment, cancel_confirmation]
+  max_body_chars: 1200
+  no_attachments: true
+  block_patterns: [card_number, sort_code_account, iban, password, passphrase, api_key, pin]
+
+calendar:
+  max_events_per_run: 30
+
+files:
+  roots: [archive, out]
+
+run:
+  max_steps_per_item: 6
+  max_steps_per_run: 60
+  max_wall_clock_seconds: 600
+  max_policy_denials_per_item: 3
+  max_policy_denials_per_run: 5
+  payment_soft_stop_ratio: 0.9

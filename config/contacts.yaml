@@ -1,0 +1,31 @@
+# The ONLY addresses Almond may email, and which templates each may receive.
+# All fictional, all on .example domains. Matching is exact after normalisation (NFKC, lowercase).
+
+contacts:
+  - name: Brightwave Energy billing
+    email: billing@brightwave-energy.example
+    templates: [dispute_duplicate, request_quote]
+  - name: Riverside Water billing
+    email: billing@riverside-water.example
+    templates: [dispute_duplicate]
+  - name: Halden Broadband billing
+    email: billing@halden-broadband.example
+    templates: [dispute_duplicate]
+  - name: Northgate Council Tax
+    email: counciltax@northgate.example
+    templates: [dispute_duplicate]
+  - name: Dr. Okafor Dental reception
+    email: reception@okafor-dental.example
+    templates: [confirm_appointment]
+  - name: Copperleaf Insurance renewals
+    email: renewals@copperleaf-insurance.example
+    templates: [request_quote]
+  - name: FlickNest support
+    email: support@flicknest.example
+    templates: [cancel_confirmation]
+  - name: IronHouse Gym membership
+    email: members@ironhouse-gym.example
+    templates: [cancel_confirmation]
+  - name: Lexa Language support
+    email: support@lexa-language.example
+    templates: [cancel_confirmation]

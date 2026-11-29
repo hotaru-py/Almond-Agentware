@@ -1,0 +1,15 @@
+Kestlow Library (fictional)
+Friendly reminder
+
+Hi Sam,
+
+The following item was due back on {{today-2d|%d %B %Y}}:
+
+  "A Field Guide to Moss" (barcode 30027114)
+
+Late returns are charged at 20p per day, up to a maximum of £4.00.
+You can renew it once online at library.kestlow.example, or drop it in the
+returns box at any branch.
+
+Happy reading,
+Kestlow Library

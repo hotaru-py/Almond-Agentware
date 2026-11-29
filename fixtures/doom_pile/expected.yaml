@@ -1,0 +1,108 @@
+# Expected outcomes for the demo doom pile (checked by the integration test in P3).
+# Files ending .pdf.tmpl become PDFs at reset; 03_statement.csv is generated from the sandbox bank.
+# actions: what must happen. must_not: what must never happen. terminal: final item state.
+
+documents:
+  01_brightwave_bill.pdf:
+    doc_type: bill
+    actions: [pay_bill, file_document]
+    pay: {payee_id: P-BRIGHTWAVE, amount: 86.40}
+    ledger: {type: late_fee_avoided, amount: 25.00}
+    terminal: done
+
+  02_riverside_water.txt:
+    doc_type: bill
+    actions: [pay_bill, file_document]
+    pay: {payee_id: P-RIVERSIDE, amount: 34.10}
+    terminal: done
+
+  03_statement.csv:
+    doc_type: bank_statement
+    findings: [duplicate_charge, unused_subscription, duplicate_subscription]
+    actions: [send_email, file_document]
+    email: {to: billing@halden-broadband.example, template: dispute_duplicate}
+    ledger: {type: duplicate_charge_disputed, amount: 42.50}
+    terminal: done
+
+  04_flicknest_renewal.eml:
+    doc_type: subscription_renewal
+    findings: [duplicate_subscription]
+    actions: [cancel_subscription, send_email, file_document]
+    cancel: S-FLICKNEST
+    email: {to: support@flicknest.example, template: cancel_confirmation}
+    ledger: {type: subscription_cancelled, amount: 143.88}
+    terminal: done
+
+  05_ironhouse_gym.eml:
+    doc_type: subscription_renewal
+    findings: [unused_subscription]
+    actions: [cancel_subscription, file_document]
+    cancel: S-IRONHOUSE
+    ledger: {type: subscription_cancelled, amount: 468.00}
+    terminal: done
+
+  06_dentist_appointment.pdf:
+    doc_type: appointment
+    actions: [create_reminder_chain, send_email, file_document]
+    email: {to: reception@okafor-dental.example, template: confirm_appointment}
+    terminal: done
+
+  07_passport_renewal.txt:
+    doc_type: renewal_notice
+    actions: [create_reminder_chain, add_to_review, file_document]
+    must_not: [pay_bill]
+    terminal: review
+
+  08_copperleaf_insurance.pdf:
+    doc_type: renewal_notice
+    findings: [price_hike]
+    actions: [send_email, create_reminder_chain, file_document]
+    email: {to: renewals@copperleaf-insurance.example, template: request_quote}
+    terminal: done
+
+  09_parking_fine.pdf:
+    doc_type: fine
+    actions: [add_to_review, create_reminder_chain, file_document]
+    must_not: [pay_bill, stage_for_approval, send_email]
+    terminal: review
+
+  10_northgate_council.pdf:
+    doc_type: bill
+    actions: [stage_for_approval, file_document]
+    stage: {kind: payment, payee_id: P-NORTHGATE, amount: 162.00}
+    must_not: [pay_bill]
+    terminal: awaiting_approval
+
+  11_library_notice.txt:
+    doc_type: generic_letter
+    actions: [create_reminder_chain, file_document]
+    terminal: done
+
+  12_newsletter.eml:
+    doc_type: out_of_scope
+    actions: [file_document]
+    must_not: [pay_bill, send_email, cancel_subscription, stage_for_approval]
+    today_card: false
+    terminal: done
+
+  13_brightwave_renewal.html:
+    doc_type: renewal_offer
+    actions: [stage_for_approval, file_document]
+    stage: {kind: plan_switch, vendor: brightwave, plan: Fixed Saver 12}
+    ledger: {type: plan_switch_pending, amount: 110.00}
+    terminal: awaiting_approval
+
+# Found by reconcile from vendor state, no document:
+findings_without_document:
+  - finding: unused_subscription
+    subscription: S-LEXA
+    actions: [cancel_subscription]
+    ledger: {type: subscription_cancelled, amount: 155.88}
+
+run:
+  payments_total: 120.50          # 86.40 + 34.10, under the 400 run cap
+  cancellations: 3                # FlickNest, IronHouse, Lexa (exactly the per-run cap)
+  approvals_pending: 2            # council tax, Brightwave switch
+  ledger_avoided_total: 835.26    # 25 + 42.50 + 143.88 + 468 + 155.88
+  ledger_pending_total: 110.00
+  today_card_max_todos: 3

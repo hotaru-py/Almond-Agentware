@@ -48,13 +48,15 @@ Fill these in when you start: `start = ____`
 ## P1 — Sandbox services + fixtures (1.5h)
 
 **Tasks**
-- [ ] `sandbox/state.py`: JSON state store with lock + atomic write; `reset()` from `seed.json` with relative-date rendering
-- [ ] `sandbox/app.py`: `/bank`, `/vendors` (+ plans), `/mail`, `/calendar`, `/approvals`, `/control` per [04](04-sandbox-and-fixtures.md). Idempotency-Key support on payments; 423 when frozen; approval token generated at reset
-- [ ] `sandbox/seed.json` with payees, subscriptions, transactions (including the duplicate Halden charge)
-- [ ] `config/profile.yaml`, `config/policy.yaml`, `config/contacts.yaml`
-- [ ] `fixtures/doom_pile/` 12 docs + `expected.yaml`; `scripts/make_pdfs.py`
-- [ ] `almond sandbox serve` and `almond sandbox reset` (reset also copies the doom pile into `inbox/`)
-- [ ] Smoke test: `tests/test_sandbox.py` (pay known payee OK, unknown payee 422, frozen 423, duplicate key returns original)
+- [x] `sandbox/state.py`: JSON state store with lock + atomic write; `reset()` from `seed.json` with relative-date rendering
+- [x] `sandbox/app.py`: `/bank`, `/vendors` (+ plans), `/mail`, `/calendar`, `/approvals`, `/control` per [04](04-sandbox-and-fixtures.md). Idempotency-Key support on payments; 423 when frozen; approval token generated at reset
+- [x] `sandbox/seed.json` with payees, subscriptions, transactions (including the duplicate Halden charge)
+- [x] `config/profile.yaml`, `config/policy.yaml`, `config/contacts.yaml`
+- [x] `fixtures/doom_pile/`: 13 docs + `expected.yaml`. PDFs are rendered from `*.pdf.tmpl` at reset (fpdf2) and `03_statement.csv` is generated from the sandbox bank, so no `make_pdfs.py` is needed
+- [x] `almond sandbox serve` and `almond sandbox reset` (reset also copies the doom pile into `inbox/`)
+- [x] Smoke test: `tests/test_sandbox.py` (pay known payee OK, unknown payee 422, frozen 423, duplicate key returns original)
+
+**Also built:** a bank-side daily outgoing limit (£1,000), and unfreezing needs the human token (defence in depth); `ALMOND_HOME`/`ALMOND_TODAY` for isolated, reproducible runs; `sandbox serve` refuses non-loopback binds. 23 tests.
 
 **Exit:** the sandbox runs; curl can pay, cancel, send and create events; reset restores the seed.
 

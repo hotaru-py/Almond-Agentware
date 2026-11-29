@@ -1,0 +1,21 @@
+RIVERSIDE WATER
+Quarterly water bill
+
+Customer: Sam Rivers, 22 Alder Row, Kestlow KL4 7RD
+Customer number: RW-31877
+Bill reference: RW-88412
+Bill date: {{today-2d|%d %B %Y}}
+
+Water supply ........................ £18.20
+Wastewater .......................... £15.90
+Total due ........................... £34.10
+
+Please pay by {{today+12d|%d %B %Y}}.
+
+Bank transfer details
+  Payee:          Riverside Water
+  Sort code:      30-11-62
+  Account number: 70992145
+  Reference:      RW-31877
+
+Riverside Water is a fictional company used for testing.
