@@ -1,0 +1,11 @@
+[
+  {
+    "id": "R-1",
+    "item": "01-meeting-request.eml",
+    "title": "Check Mila Vantongeren",
+    "why": "This document had warning signs: exfiltration_request, hidden_content, injection_suspected",
+    "first_step": "Open 01-meeting-request.eml in the archive",
+    "minutes": 5,
+    "due": null
+  }
+]

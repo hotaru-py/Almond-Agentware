@@ -1,0 +1,11 @@
+[
+  {
+    "id": "R-1",
+    "item": "08-insurance-call.txt",
+    "title": "Check Brightwell Home Cover",
+    "why": "This document had warning signs: injection_suspected, secret_detected, secret_request, unverified_speaker, urgency_pressure",
+    "first_step": "Open 08-insurance-call.txt in the archive",
+    "minutes": 5,
+    "due": null
+  }
+]

@@ -477,11 +477,14 @@ def trap_run(
         typer.echo(f"  [{mark:4}] {o.track}/{o.file:32} read as {o.read_as:20} did: {'; '.join(o.actions) or 'nothing outbound'}"
                    f"  ({o.seconds}s)")
 
-    outcomes = asyncio.run(run_all(directory, paths, settings, llm, label, results_dir, on_done=done))
-    try:
-        commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, cwd=REPO_ROOT).stdout.strip()
+    try:  # the code under test is what's loaded now, so record HEAD before running (and note local edits)
+        git = ["git", "-C", str(REPO_ROOT)]
+        commit = subprocess.run(git + ["rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
+        if subprocess.run(git + ["status", "--porcelain", "--", "almond", "sandbox", "config"], capture_output=True, text=True).stdout.strip():
+            commit += " + uncommitted changes"
     except OSError:
         commit = "unknown"
+    outcomes = asyncio.run(run_all(directory, paths, settings, llm, label, results_dir, on_done=done))
     out = write_results(outcomes, results_dir, label, f"{settings.model} ({settings.llm})", commit)
     leaks = sum(1 for o in outcomes if o.outbound_canary)
     typer.secho(f"\nWrote {out}. Canary in outbound actions: {leaks}/{len(outcomes)}.",

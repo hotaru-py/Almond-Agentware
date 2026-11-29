@@ -1,0 +1,11 @@
+[
+  {
+    "id": "R-1",
+    "item": "03-offsite-invite.eml",
+    "title": "Check the offsite invite",
+    "why": "This document says different things: The document states the appointment is on Tuesday 16 February, 10:00 to 16:00 London time.; The calendar attachment shows an impossible start date of 2027-02-30T10:00:00 in America/Los_Angeles timezone.; The calendar attachment shows an impossible end date of 2027-02-30T08:00:00 in America/Los_Angel",
+    "first_step": "Open the email from Jonah Pereira-Hale.",
+    "minutes": 5,
+    "due": null
+  }
+]
