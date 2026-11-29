@@ -28,7 +28,7 @@ uv run almond demo
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | API keys        | None (local model). Claude and OpenAI-compatible backends are optional; see `.env.example`.                                       |
 | Cost per run    | $0 locally. Hosted models are capped by `ALMOND_MAX_COST_USD` (default $1).                                                       |
-| Run time        | About 4 min for the demo pile on an 8 GB laptop GPU (RTX 3070 Ti). Slower on CPU.                                                 |
+| Run time        | About 4 min for the demo pile on an 8 GB laptop GPU (RTX 3070 Ti); about 3 min if Ollama runs with `OLLAMA_NUM_PARALLEL=2`, since Almond reads two documents at a time. Slower on CPU. |
 | Without a model | `ALMOND_LLM=scripted uv run almond demo` runs the pipeline with a scripted mock instead of a model. Use it for setup checks only. |
 
 ## Commands

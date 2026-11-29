@@ -114,27 +114,51 @@ async def run_once(paths: Paths, settings: Settings, *, llm: Optional[GuardedLLM
         files = _inbox_files(inbox)
         audit.emit("inbox_scanned", files=[f.name for f in files])
 
-        # 1. Ingest + read, one document at a time, each isolated.
+        # 1. Ingest + read. Each document is read in isolation by a reader with no tools, so a few can be read
+        # at once (settings.read_concurrency); results are kept in inbox order so the rest of the run is unchanged.
         doc_items: list[DocItem] = []
         prepared: dict[str, Any] = {}
         work_items: list[WorkItem] = []
-        for f in files:
-            kill_check()
-            inflight["step"] = f"reading {f.name}"
-            try:
-                doc = prepare(f)
-            except UnreadableDocument as e:
-                dest = quarantine(f, paths.quarantine, e.reason)
-                audit.emit("file_quarantined", f.name, reason=e.reason, moved_to=str(dest))
+        reading: set[str] = set()
+        gate = asyncio.Semaphore(settings.read_concurrency)
+
+        async def read_one(f: Path):
+            async with gate:
+                kill_check()
+                reading.add(f.name)
+                inflight["step"] = "reading " + ", ".join(sorted(reading))
+                try:
+                    try:
+                        doc = prepare(f)
+                    except UnreadableDocument as e:
+                        return f, None, e
+                    audit.emit("file_ingested", f.name, kind=doc.kind, sha256=doc.sha256, flags=sorted(doc.flags),
+                               notes=doc.notes, evidence=doc.evidence)
+                    ex = await extract(doc, llm, today=today, person=profile.get("name", "Sam"), effort=settings.reader_effort)
+                    audit.emit("extraction", f.name, needs_review=ex.needs_review, review_reason=ex.review_reason,
+                               flags=ex.flags, record=ex.record.model_dump() if ex.record else None)
+                    return f, (doc, ex), None
+                finally:
+                    reading.discard(f.name)
+
+        tasks = [asyncio.ensure_future(read_one(f)) for f in files]
+        try:
+            outcomes = await asyncio.gather(*tasks)
+        except BaseException:
+            # A stop (kill switch, budget, time limit) in one read stops every other read too: cancelled, not finished.
+            for t in tasks:
+                t.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+            raise
+        for f, read, err in outcomes:
+            if err is not None:
+                dest = quarantine(f, paths.quarantine, err.reason)
+                audit.emit("file_quarantined", f.name, reason=err.reason, moved_to=str(dest))
                 actor.reviews.append({"id": f"R-{len(actor.reviews) + 1}", "item": f.name, "title": f"I couldn't read {f.name}",
-                                      "why": e.reason, "first_step": "Check the file in the quarantine folder", "minutes": 3, "due": None})
+                                      "why": err.reason, "first_step": "Check the file in the quarantine folder", "minutes": 3, "due": None})
                 results.append(ItemResult(f.name, state="quarantined"))
                 continue
-            audit.emit("file_ingested", f.name, kind=doc.kind, sha256=doc.sha256, flags=sorted(doc.flags), notes=doc.notes,
-                       evidence=doc.evidence)
-            ex = await extract(doc, llm, today=today, person=profile.get("name", "Sam"), effort=settings.reader_effort)
-            audit.emit("extraction", f.name, needs_review=ex.needs_review, review_reason=ex.review_reason, flags=ex.flags,
-                       record=ex.record.model_dump() if ex.record else None)
+            doc, ex = read
             prepared[f.name] = (f, ex)
             doc_items.append(DocItem(f.name, ex.record, set(ex.flags), doc.csv_rows))
 

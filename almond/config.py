@@ -29,6 +29,7 @@ class Settings:
     actor_effort: str
     anthropic_api_key: Optional[str]
     openai_api_key: Optional[str]
+    read_concurrency: int = 2  # documents read at once (the reader has no tools; the planner stays one at a time)
 
     @classmethod
     def load(cls) -> "Settings":
@@ -48,6 +49,7 @@ class Settings:
             actor_effort=os.environ.get("ALMOND_ACTOR_EFFORT", "low" if llm == "ollama" else "medium"),
             anthropic_api_key=os.environ.get("ANTHROPIC_API_KEY") or None,
             openai_api_key=os.environ.get("OPENAI_API_KEY") or None,
+            read_concurrency=max(1, min(8, int(os.environ.get("ALMOND_READ_CONCURRENCY", "2") or 2))),
         )
 
 
