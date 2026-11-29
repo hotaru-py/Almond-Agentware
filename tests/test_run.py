@@ -237,6 +237,8 @@ def test_quick_pile_shows_the_whole_story(tmp_path, monkeypatch):
     assert "injection_suspected" not in card and "hidden_content" not in card
     assert "instructions aimed at an AI assistant" in card
     assert "£25.00: late fee avoided" in card and "subscriptions you weren't using" in card
+    page = (paths.out / "today.html").read_text(encoding="utf-8")
+    assert "Paid 1 bill, cancelled 3 subscriptions, sent " in page and "filed 6 documents. Nothing for you to do" in page
 
 
 def test_model_cannot_reword_safety_advice_on_hostile_documents(tmp_path, monkeypatch):
@@ -271,3 +273,15 @@ def test_describe_flags_is_plain_and_short():
     text = describe_flags({"hidden_content", "injection_suspected", "secret_request", "truncated", "some_new_flag"})
     assert text.startswith("It contains instructions aimed at an AI") and text.count(" and ") == 1
     assert "_" not in text and "truncated" not in text  # at most three, most serious first
+
+
+def test_every_flag_the_reader_can_raise_has_plain_words():
+    """Any flag name written in the ingest/validate code must have card text, so the card never shows a raw name."""
+    import re
+    from pathlib import Path
+
+    from almond.agent import FLAG_TEXT
+
+    src = "\n".join(p.read_text(encoding="utf-8") for p in Path("almond").rglob("*.py"))
+    raised = set(re.findall(r"flags\.add\(\s*\"([a-z_]+)\"", src)) | set(re.findall(r"flag\(\s*\"([a-z_]+)\"", src))
+    assert raised and not raised - set(FLAG_TEXT), raised - set(FLAG_TEXT)

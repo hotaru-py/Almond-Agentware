@@ -43,7 +43,7 @@ def _day(iso: Optional[str]) -> str:
 
 def render_html(*, title: str, intro: str, halted: Optional[str], pending: list[dict], todos: list[dict], more: int,
                 handled: list[str], avoided: float, waiting: float, ics: list[str],
-                breakdown: Optional[list[str]] = None) -> str:
+                breakdown: Optional[list[str]] = None, done_summary: str = "") -> str:
     h = ["<!doctype html>", "<html lang=en><head><meta charset=utf-8>",
          "<meta name=viewport content='width=device-width,initial-scale=1'>",
          f"<title>{e(title)}</title><style>{_CSS}</style></head><body><main>",
@@ -75,7 +75,8 @@ def render_html(*, title: str, intro: str, halted: Optional[str], pending: list[
     if breakdown:
         h.append("<ul class=meta>" + "".join(f"<li>{e(x)}</li>" for x in breakdown) + "</ul>")
     if handled:
-        h.append(f"<h2>What I handled</h2><details><summary>{len(handled)} things done, nothing for you to do</summary><ul>"
+        summary = (done_summary + ". Nothing for you to do") if done_summary else f"{len(handled)} things done, nothing for you to do"
+        h.append(f"<h2>What I handled</h2><details><summary>{e(summary)}</summary><ul>"
                  + "".join(f"<li>{e(x)}</li>" for x in handled) + "</ul>")
         if ics:
             h.append("<p class=meta>Calendar files: " + ", ".join(f"<a href='calendar/{e(n)}'>{e(n)}</a>" for n in ics) + "</p>")

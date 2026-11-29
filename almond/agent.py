@@ -209,6 +209,7 @@ FLAG_TEXT = {
     "amount_inconsistent": "it gives more than one amount to pay",
     "conflicting_info": "it contradicts itself",
     "reply_to_mismatch": "replies would go to a different address from the sender's",
+    "urgency_pressure": "it pushes you to act in a hurry",
     "encoding_mismatch": "the hidden layer of the file says something different from what you see",
     "encoded_content": "it contains encoded text",
     "invisible_characters": "it contains invisible characters",
@@ -274,7 +275,10 @@ def default_review(item: WorkItem) -> dict:
         return {"title": "Decide what to do about the fine", "why": f"{rec.plain_summary.what_is_it} Fines always need a person to decide.",
                 "first_step": "Read the notice and choose: pay or challenge", "minutes": 10, "due": due}
     if rec and rec.doc_type == "renewal_notice":
-        return {"title": f"Get ahead of: {(rec.deadline_what or rec.subscription_name or rec.sender_name or 'a renewal').lower()}",
+        who = re.sub(r"\s*\([^)]*\)\s*$", "", rec.subscription_name or rec.sender_name or "").strip()
+        title = (f"Get ahead of: {rec.deadline_what.lower()}" if rec.deadline_what
+                 else f"Get ahead of the {who} renewal" if who else "Get ahead of a renewal")
+        return {"title": title,
                 "why": rec.plain_summary.what_is_it,
                 "first_step": "Put the documents you need in one place", "minutes": 15, "due": due}
     hostile = item.flags & HOSTILE_FLAGS
@@ -452,7 +456,7 @@ class Actor:
             payload = {k: v for k, v in a.items() if k != "kind"}
             cap = self.policy._c("payments", "max_per_payment", 150.0)
             reason = (f"It's over your £{cap:,.0f} limit for paying automatically" if a["kind"] == "payment"
-                      else f"Switch to {a['plan']}, saves about £{a['saving']:.0f} a year")
+                      else f"Same supplier, saves about £{a['saving']:.0f} a year")
             r = await self.sandbox.stage(a["kind"], payload, reason, key)
         elif tool == "cancel_subscription":
             r = await self.sandbox.cancel_subscription(a["subscription_id"])

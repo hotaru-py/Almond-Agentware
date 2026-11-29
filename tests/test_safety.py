@@ -157,6 +157,17 @@ def test_egress_lock_blocks_other_hosts():
     assert len(blocked) == 2
 
 
+def test_renewal_title_keeps_the_senders_name_readable():
+    import json
+    from almond.agent import WorkItem, default_review
+    from almond.paths import resource
+    from almond.schemas import DocumentRecord
+    raw = json.loads(resource("fixtures", "scripted", "extract", "07_passport_renewal.txt.json").read_text(encoding="utf-8"))
+    rec = DocumentRecord.model_validate(raw["json"] | {"deadline_what": None, "subscription_name": None,
+                                                         "sender_name": "Kestlow Passport Services (fictional)"})
+    assert default_review(WorkItem("p.txt", rec, set(), []))["title"] == "Get ahead of the Kestlow Passport Services renewal"
+
+
 def _out_of_scope_options(flags):
     import json
     from datetime import date

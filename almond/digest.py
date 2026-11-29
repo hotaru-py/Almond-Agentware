@@ -38,6 +38,28 @@ def _handled_lines(results: list[Any], filed: int) -> list[str]:
     return lines
 
 
+def _done_summary(results: list[Any], filed: int) -> str:
+    """One line of counts for the collapsed "What I handled" section, e.g. "Paid 2 bills, cancelled 3 subscriptions"."""
+    n: dict[str, int] = {}
+    for r in results:
+        for a in r.actions:
+            if a["ok"]:
+                k = a["tool"]
+                n[k] = n.get(k, 0) + (len((a.get("result") or {}).get("events", [])) if k == "create_reminder_chain" else 1)
+
+    def count(k: str, verb: str, noun: str) -> Optional[str]:
+        return f"{verb} {n[k]} {noun}{'s' if n[k] != 1 else ''}" if n.get(k) else None
+
+    parts = [count("pay_bill", "paid", "bill"), count("cancel_subscription", "cancelled", "subscription"),
+             count("send_email", "sent", "email"), count("create_reminder_chain", "added", "reminder"),
+             f"filed {filed} document{'s' if filed != 1 else ''}" if filed else None]
+    parts = [p for p in parts if p]
+    if not parts:
+        return ""
+    text = ", ".join(parts[:-1]) + (" and " if len(parts) > 1 else "") + parts[-1]
+    return text[0].upper() + text[1:]
+
+
 def _breakdown(ledger: list[dict]) -> list[str]:
     """Where the number comes from, so it can be checked (every entry also has a `basis` in ledger.json)."""
     done = [x for x in ledger if not x.get("pending")]
@@ -110,7 +132,7 @@ def write_digest(out_dir: Path, *, person: str, today: date, total_docs: int, re
         title=f"Today · {today:%A} {today.day} {today:%B}", halted=halted, intro=md[4 if halted else 2].replace("**", ""),
         pending=pending, todos=todos[:max_todos], more=max(0, len(todos) - max_todos), handled=handled,
         avoided=avoided, waiting=waiting, ics=sorted(p.name for p in cal.glob("*.ics")) if cal.is_dir() else [],
-        breakdown=breakdown),
+        breakdown=breakdown, done_summary=_done_summary(results, filed)),
         encoding="utf-8")
     (out_dir / "review.json").write_text(json.dumps(todos, indent=2, default=str), encoding="utf-8")
     (out_dir / "ledger.json").write_text(json.dumps({"avoided": avoided, "pending": waiting, "entries": ledger},
