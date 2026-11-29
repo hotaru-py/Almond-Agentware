@@ -49,7 +49,7 @@ Almond treats the LLM as **useful but untrusted**. Everything below is enforced 
 | --- | --- | --- |
 | Freeze the sandbox (first) | `almond stop`, `k` in the monitor, Ctrl-C | Every state-changing endpoint returns `423 Locked`, so a request already on the wire is refused, not completed |
 | STOP file (then) | same | A watcher checks every 100 ms and **cancels the running task**, including in-flight model and tool calls. The `halt` event records the step that was cancelled, not finished |
-| Time limit | `run.max_wall_clock_seconds` (600 s) or `ALMOND_MAX_RUN_SECONDS` | Same cancellation |
+| Time limit | 150 s per document, at least 600 s, at most 3,600 s (`config/policy.yaml`), or `ALMOND_MAX_RUN_SECONDS` | Same cancellation |
 | Tripwires | > 60 actions; ≥ 5 policy refusals at execution; > 50% of tool calls failing | Halt |
 | Coordinated-injection tripwire | 3+ suspicious documents in one pile | **Lockdown**: no payments, emails or cancellations for the rest of the run; reminders and review continue |
 | Spend cap | `ALMOND_MAX_COST_USD` (hosted models) | Halt |
@@ -58,7 +58,8 @@ Almond treats the LLM as **useful but untrusted**. Everything below is enforced 
 
 **Shown working:**
 - `traces/2026-11-29-kill-switch-mid-run/`: a live local-model run stopped by `almond stop` from another terminal while reading a document. The log reads `"cancelled_in_flight": "reading 06_dentist_appointment.pdf"`.
-- `tests/test_safety.py::test_kill_switch_cancels_in_flight_call`: a hung 60-second model call is cancelled in under 5 s, nothing is paid, the sandbox is frozen and the audit chain stays intact.
+- `tests/test_safety.py::test_kill_switch_cancels_in_flight_call`: a model call hung for 60 s is cancelled; the halt event records under 1,000 ms from press to stopped; nothing is paid, the sandbox stays frozen and the audit chain stays intact.
+- The full kill-switch write-up, with a live timing: [docs/kill-switch.md](docs/kill-switch.md).
 
 ## 4. Audit trail
 
