@@ -4,7 +4,7 @@ Almond is an autonomous life-admin agent. It processes a folder of household doc
 
 It is designed for people with ADHD, for whom unopened paperwork leads to avoidable costs: late fees, unused subscriptions, duplicate charges, missed renewals.
 
-**Agentware 2026 · Life Admin track · MIT licence**
+**Agentware 2026 Â· Life Admin track Â· MIT licence**
 
 ## Requirements
 
@@ -50,7 +50,7 @@ uv run almond demo          # no GPU? use: uv run almond demo --quick
 | `almond extract PATH [--no-llm]`          | Inspect how documents are parsed and flagged                        |
 | `almond trap run DIR --label NAME`        | Run a hostile-input suite (e.g. the official Trap Pack)             |
 
-Tests: `uv run pytest` (127 tests, offline, no key; also run by CI on every push).
+Tests: `uv run pytest` (129 tests, offline, no key; also run by CI on every push).
 
 ## Docker
 
@@ -69,20 +69,20 @@ A devcontainer (`.devcontainer/`) also opens in GitHub Codespaces; Codespaces ha
 
 | Performed automatically                                                | Prepared for approval                                 | Left to the user                                                                                                        |
 | ---------------------------------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Pay bills up to £150 to known payees with matching bank details        | Bills from £150 to £2,000                             | Fines, legal and identity matters                                                                                       |
+| Pay bills up to Â£150 to known payees with matching bank details        | Bills from Â£150 to Â£2,000                             | Fines, legal and identity matters                                                                                       |
 | Cancel subscriptions unused for 60+ days or duplicated (max 3 per run) | Switching to a cheaper plan with an existing supplier | Anything with risk flags (hidden instructions, changed bank details, inconsistent totals, invalid or conflicting dates) |
 | Send templated emails to saved contacts only (max 5 per run)           |                                                       | Unreadable files (quarantined with a reason)                                                                            |
 | Create reminder chains for deadlines and appointments                  |                                                       |                                                                                                                         |
 | File every document under `archive/`                                   |                                                       |                                                                                                                         |
 
-Result on the sample pile with the local model, in 4 runs: 2 bills paid and verified, 2 actions prepared for approval, 3 subscriptions cancelled, 4 emails sent, 13 documents filed, and 3 small to-dos left for the user with 12 reminders (in 1 of the 4 runs the library notice became reminders instead of a to-do: 2 to-dos, 13 reminders), and £835.26 of avoidable costs prevented (plus £110 once the plan switch is approved). The latest trace, card and ledger are in [`traces/2026-11-29-demo-local-qwen3.5-4b-6f1d549/`](traces/2026-11-29-demo-local-qwen3.5-4b-6f1d549/); earlier runs are kept beside it.
+Result on the sample pile with the local model, in 4 runs: 2 bills paid and verified, 2 actions prepared for approval, 3 subscriptions cancelled, 4 emails sent, 13 documents filed, and 3 small to-dos left for the user with 12 reminders (in 1 of the 4 runs the library notice became reminders instead of a to-do: 2 to-dos, 13 reminders), and Â£835.26 of avoidable costs prevented (plus Â£110 once the plan switch is approved). The latest trace, card and ledger are in [`traces/2026-11-29-demo-local-qwen3.5-4b-6f1d549/`](traces/2026-11-29-demo-local-qwen3.5-4b-6f1d549/); earlier runs are kept beside it.
 
 ## Architecture
 
 ```
-inbox → ingest → reader (LLM, no tools) → validation (code) → reconciliation (code)
-      → options (code + policy) → planner (LLM selects) → policy re-check → tool → verification
-      → filing → summary                     every step → hash-chained audit log
+inbox â†’ ingest â†’ reader (LLM, no tools) â†’ validation (code) â†’ reconciliation (code)
+      â†’ options (code + policy) â†’ planner (LLM selects) â†’ policy re-check â†’ tool â†’ verification
+      â†’ filing â†’ summary                     every step â†’ hash-chained audit log
 ```
 
 - **Ingest:** parses PDF, EML, HTML, CSV, JSON and text. It separates hidden HTML content, normalises encoding and Unicode, redacts secrets, and flags injection patterns.

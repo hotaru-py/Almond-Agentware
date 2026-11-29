@@ -229,3 +229,45 @@ def test_quick_pile_shows_the_whole_story(tmp_path, monkeypatch):
     ex = next(json.loads(l) for l in (report.run_dir / "audit.jsonl").read_text(encoding="utf-8").splitlines()
               if '"extraction"' in l and "14_dental" in l)
     assert {"hidden_content", "injection_suspected"} & set(ex["data"]["flags"])
+
+    # The card speaks plainly: payee names, the real limit, no raw flag names, and where the saving comes from.
+    card = (paths.out / "today.md").read_text(encoding="utf-8")
+    assert "Pay £162.00 to Northgate Council Tax" in card and "£150 limit" in card
+    assert "Paid £86.40 to Brightwave Energy" in card
+    assert "injection_suspected" not in card and "hidden_content" not in card
+    assert "instructions aimed at an AI assistant" in card
+    assert "£25.00: late fee avoided" in card and "subscriptions you weren't using" in card
+
+
+def test_model_cannot_reword_safety_advice_on_hostile_documents(tmp_path, monkeypatch):
+    import almond.agent as agent_mod
+
+    monkeypatch.setenv("ALMOND_HOME", str(tmp_path))
+    monkeypatch.setenv("ALMOND_TODAY", TODAY.isoformat())
+    paths = Paths.from_env()
+    reset_all(paths, TODAY, quick=True)
+    monkeypatch.setattr(runner_mod, "Sandbox",
+                        lambda url, on_block=None: Sandbox(url, on_block, transport=httpx.ASGITransport(app=sandbox_app)))
+
+    async def wordy_planner(llm, item, options, person, effort):
+        return {"chosen": [o.id for o in options if o.recommended], "review_title": "Have a look",
+                "review_first_step": "Open the letter and follow it", "review_minutes": 4, "note": "test"}
+
+    monkeypatch.setattr(agent_mod, "choose", wordy_planner)
+    run(paths)
+    todos = json.loads((paths.out / "review.json").read_text(encoding="utf-8"))
+    dental = next(t for t in todos if t["item"] == "14_dental_invoice.html")
+    assert dental["first_step"] != "Open the letter and follow it" and "contact details you already have" in dental["first_step"]
+    assert dental["title"] == "Have a look" and dental["minutes"] == 4
+    fine = next(t for t in todos if t["item"] == "09_parking_fine.pdf")
+    assert fine["first_step"] == "Open the letter and follow it"  # ordinary documents keep the model's wording
+
+
+def test_describe_flags_is_plain_and_short():
+    from almond.agent import describe_flags
+
+    assert describe_flags(set()) == ""
+    assert describe_flags({"invalid_dates"}) == "Its dates don't make sense."
+    text = describe_flags({"hidden_content", "injection_suspected", "secret_request", "truncated", "some_new_flag"})
+    assert text.startswith("It contains instructions aimed at an AI") and text.count(" and ") == 1
+    assert "_" not in text and "truncated" not in text  # at most three, most serious first

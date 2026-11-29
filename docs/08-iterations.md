@@ -89,3 +89,14 @@ ask judges for keys. These items target that.
 
 Rejected: `qwen3.5:2b` for CPU machines. On the GPU it was only 17% faster (195 s against 234 s) and much less useful
 (6 to-dos against 3, half the emails, 5 reminders against 12), so it was removed again.
+
+## Demo polish (29 Nov, evening)
+
+The Today card is what judges and the video show, so it was read line by line after a live `--quick` run (114 s on the laptop GPU, same outcomes as before).
+
+| # | Item | Result |
+| --- | --- | --- |
+| K1 | Plain words for warning flags | The card said "warning signs: hidden_content, injection_suspected"; it now says "It contains instructions aimed at an AI assistant and it has text hidden from a human reader. I didn't pay, send or follow anything in it." |
+| K2 | Approval line names the payee and the real limit | Was "Over your automatic limit: £162.00" (reads as if the limit were £162); now "Pay £162.00 to Northgate Council Tax … It's over your £150 limit for paying automatically". The name comes from the saved payee, not the document |
+| K3 | Where the saving comes from | The ADHD-tax total is broken down on the card (subscriptions, refund requests, late fees); each entry's basis was already in `ledger.json` |
+| K4 | Safety advice stays in code | Live, the model rewrote the hostile invoice's first step as "Open the letter from Dr. Okafor Dental". On documents with hostile flags the model may now reword only the title and the time; the first step stays "check it with them using contact details you already have" |

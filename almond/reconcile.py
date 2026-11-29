@@ -61,7 +61,7 @@ def resolve_payee(rec: DocumentRecord, payees: list[dict]) -> Finding:
                            f"The bank details on this bill don't match the ones I have for {p['name']}. "
                            "That's a common scam, so I won't pay it.",
                            {"payee_id": p["id"], "doc_account": rec.payee_account_no, "doc_sort_code": rec.payee_sort_code})
-        return Finding("payee_match", None, f"Payee is {p['name']}, whose details I already have.", {"payee_id": p["id"]})
+        return Finding("payee_match", None, f"Payee is {p['name']}, whose details I already have.", {"payee_id": p["id"], "name": p["name"]})
     if by_account:
         p = by_account[0]
         return Finding("payee_name_mismatch", None,

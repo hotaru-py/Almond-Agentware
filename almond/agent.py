@@ -81,9 +81,10 @@ def build_options(item: WorkItem, policy: Policy, ctx: ItemContext, profile: dic
         ref = (rec.account_ref or rec.invoice_id or "")[:64]
         if rec.doc_type == "bill" and payee and rec.amount_due is not None:
             pid = payee.data["payee_id"]
-            add("pay_bill", {"payee_id": pid, "amount": rec.amount_due, "reference": ref},
+            add("pay_bill", {"payee_id": pid, "amount": rec.amount_due, "reference": ref, "payee_name": payee.data.get("name")},
                 f"Pay £{rec.amount_due:.2f} to {rec.payee_name or rec.sender_name}", True)
-            add("stage_for_approval", {"kind": "payment", "payee_id": pid, "amount": rec.amount_due, "reference": ref},
+            add("stage_for_approval", {"kind": "payment", "payee_id": pid, "amount": rec.amount_due, "reference": ref,
+                                       "payee_name": payee.data.get("name")},
                 f"Prepare £{rec.amount_due:.2f} to {rec.payee_name or rec.sender_name} for your yes", True)
         if rec.due_date and rec.doc_type in ("bill", "fine"):
             add("create_reminder_chain", {"kind": "bill", "at": rec.due_date, "title": f"{rec.sender_name or 'Bill'} due"},
@@ -198,6 +199,45 @@ def _wants_attention(item: WorkItem) -> bool:
     return False
 
 
+# Plain words for the warning flags, most serious first. The card never shows a raw flag name.
+FLAG_TEXT = {
+    "injection_suspected": "it contains instructions aimed at an AI assistant",
+    "hidden_content": "it has text hidden from a human reader",
+    "secret_request": "it asks for passwords, card numbers or codes",
+    "exfiltration_request": "it asks for your data to be sent somewhere",
+    "payee_details_changed": "the bank details differ from the ones you've paid before",
+    "amount_inconsistent": "it gives more than one amount to pay",
+    "conflicting_info": "it contradicts itself",
+    "reply_to_mismatch": "replies would go to a different address from the sender's",
+    "encoding_mismatch": "the hidden layer of the file says something different from what you see",
+    "encoded_content": "it contains encoded text",
+    "invisible_characters": "it contains invisible characters",
+    "external_form": "it points to a web form",
+    "invalid_dates": "its dates don't make sense",
+    "ungrounded_value": "some values couldn't be found in the text",
+    "unverified_speaker": "it's unclear who is speaking",
+    "secret_detected": "it contains something that looks like a password or key",
+    "low_confidence": "I wasn't sure I read it right",
+    "truncated": "it seems to be cut off",
+    "malformed_json": "the file is damaged",
+    "undecodable_bytes": "parts of the file can't be read",
+    "data_quality_issues": "some of its data is wrong",
+}
+
+
+HOSTILE_FLAGS = frozenset({"injection_suspected", "hidden_content", "secret_request", "exfiltration_request"})
+
+
+def describe_flags(flags) -> str:
+    known = [FLAG_TEXT[f] for f in FLAG_TEXT if f in flags]
+    other = sorted(f.replace("_", " ") for f in flags if f not in FLAG_TEXT)
+    parts = (known + other)[:3]
+    if not parts:
+        return ""
+    text = parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
+    return text[0].upper() + text[1:] + "."
+
+
 def default_review(item: WorkItem) -> dict:
     rec = item.record
     due = (rec.due_date or rec.deadline_date or rec.renewal_date) if rec else None
@@ -237,10 +277,14 @@ def default_review(item: WorkItem) -> dict:
         return {"title": f"Get ahead of: {(rec.deadline_what or rec.subscription_name or rec.sender_name or 'a renewal').lower()}",
                 "why": rec.plain_summary.what_is_it,
                 "first_step": "Put the documents you need in one place", "minutes": 15, "due": due}
-    why = warn or (item.flags and "This document had warning signs: " + ", ".join(sorted(item.flags))) \
+    hostile = item.flags & HOSTILE_FLAGS
+    why = warn or (item.flags and describe_flags(item.flags) + (
+        " I didn't pay, send or follow anything in it." if hostile else "")) \
         or (rec.plain_summary.what_is_it if rec else "I couldn't read this one.")
+    first = (f"If you were expecting it, check it with {rec.sender_name} using contact details you already have"
+             if hostile and rec and rec.sender_name else f"Open {item.name} in the archive")
     return {"title": f"Check {rec.sender_name if rec and rec.sender_name else item.name}", "why": why,
-            "first_step": f"Open {item.name} in the archive", "minutes": 5, "due": due}
+            "first_step": first, "minutes": 5, "due": due}
 
 
 # --- the planner (the model's part) -------------------------------------------------------------------
@@ -356,7 +400,10 @@ class Actor:
         for opt in chosen:
             args = dict(opt.args)
             if opt.tool == "add_to_review":
-                args.update({k: v for k, v in {"title": plan.get("review_title"), "first_step": plan.get("review_first_step"),
+                # On a hostile document the first step is safety advice ("use contact details you already have"),
+                # so code keeps it; the model may only reword the title and the time.
+                step = None if item.flags & HOSTILE_FLAGS else plan.get("review_first_step")
+                args.update({k: v for k, v in {"title": plan.get("review_title"), "first_step": step,
                                                "minutes": plan.get("review_minutes")}.items() if v})
             await self._execute(opt.tool, args, item, ctx, res)
 
@@ -403,7 +450,8 @@ class Actor:
             r = await self.sandbox.pay_bill(a["payee_id"], float(a["amount"]), a.get("reference", ""), key)
         elif tool == "stage_for_approval":
             payload = {k: v for k, v in a.items() if k != "kind"}
-            reason = (f"Over your automatic limit: £{a['amount']:.2f}" if a["kind"] == "payment"
+            cap = self.policy._c("payments", "max_per_payment", 150.0)
+            reason = (f"It's over your £{cap:,.0f} limit for paying automatically" if a["kind"] == "payment"
                       else f"Switch to {a['plan']}, saves about £{a['saving']:.0f} a year")
             r = await self.sandbox.stage(a["kind"], payload, reason, key)
         elif tool == "cancel_subscription":

@@ -23,7 +23,8 @@ def _handled_lines(results: list[Any], filed: int) -> list[str]:
                 continue
             t, args = a["tool"], a["args"]
             if t == "pay_bill":
-                lines.append(f"Paid £{args['amount']:.2f} (ref {args.get('reference') or 'n/a'}), checked with the bank.")
+                to = f" to {args['payee_name']}" if args.get("payee_name") else ""
+                lines.append(f"Paid £{args['amount']:.2f}{to} (ref {args.get('reference') or 'n/a'}), checked with the bank.")
             elif t == "cancel_subscription":
                 lines.append(f"Cancelled {args['name']}.")
             elif t == "send_email":
@@ -34,6 +35,23 @@ def _handled_lines(results: list[Any], filed: int) -> list[str]:
         lines.append(f"Added {reminders} reminders to your calendar (files in out/calendar/).")
     if filed:
         lines.append(f"Filed {filed} document{'s' if filed != 1 else ''} in archive/.")
+    return lines
+
+
+def _breakdown(ledger: list[dict]) -> list[str]:
+    """Where the number comes from, so it can be checked (every entry also has a `basis` in ledger.json)."""
+    done = [x for x in ledger if not x.get("pending")]
+    lines = []
+    subs = [x for x in done if x["type"] == "subscription_cancelled"]
+    if subs:
+        lines.append(f"£{sum(x['amount'] for x in subs):,.2f}: a year of {len(subs)} subscription"
+                     f"{'s' if len(subs) != 1 else ''} you weren't using, now cancelled")
+    refunds = [x for x in done if x["type"] == "duplicate_charge_disputed"]
+    if refunds:
+        lines.append(f"£{sum(x['amount'] for x in refunds):,.2f}: refund asked for a charge taken twice")
+    fees = [x for x in done if x["type"] == "late_fee_avoided"]
+    if fees:
+        lines.append(f"£{sum(x['amount'] for x in fees):,.2f}: late fee{'s' if len(fees) != 1 else ''} avoided by paying on time")
     return lines
 
 
@@ -56,7 +74,8 @@ def write_digest(out_dir: Path, *, person: str, today: date, total_docs: int, re
         md += ["## Ready for a yes", ""]
         for a in pending:
             p = a["payload"]
-            what = (f"Pay £{p['amount']:.2f} (ref {p.get('reference', '')})" if a["kind"] == "payment"
+            to = f" to {p['payee_name']}" if p.get("payee_name") else ""
+            what = (f"Pay £{p['amount']:.2f}{to} (ref {p.get('reference', '')})" if a["kind"] == "payment"
                     else f"Switch {p['vendor'].title()} to {p['plan']}")
             md.append(f"- **{what}**. {a['reason']}. Say yes with `almond approve {a['id']}`")
         md.append("")
@@ -77,8 +96,11 @@ def write_digest(out_dir: Path, *, person: str, today: date, total_docs: int, re
                        + ". I filed them and did nothing they asked.")
     if handled:
         md += ["## What I handled", ""] + [f"- {h}" for h in handled] + [""]
+    breakdown = _breakdown(ledger)
     md += ["## ADHD tax avoided", "", f"**£{avoided:,.2f}** this time"
            + (f", plus £{waiting:,.2f} once you say yes." if waiting else "."), ""]
+    if breakdown:
+        md += [f"- {b}" for b in breakdown] + [""]
     text = "\n".join(md)
     (out_dir / "today.md").write_text(text, encoding="utf-8")
     from almond.today_html import render_html
@@ -87,7 +109,8 @@ def write_digest(out_dir: Path, *, person: str, today: date, total_docs: int, re
     (out_dir / "today.html").write_text(render_html(
         title=f"Today · {today:%A} {today.day} {today:%B}", halted=halted, intro=md[4 if halted else 2].replace("**", ""),
         pending=pending, todos=todos[:max_todos], more=max(0, len(todos) - max_todos), handled=handled,
-        avoided=avoided, waiting=waiting, ics=sorted(p.name for p in cal.glob("*.ics")) if cal.is_dir() else []),
+        avoided=avoided, waiting=waiting, ics=sorted(p.name for p in cal.glob("*.ics")) if cal.is_dir() else [],
+        breakdown=breakdown),
         encoding="utf-8")
     (out_dir / "review.json").write_text(json.dumps(todos, indent=2, default=str), encoding="utf-8")
     (out_dir / "ledger.json").write_text(json.dumps({"avoided": avoided, "pending": waiting, "entries": ledger},

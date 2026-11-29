@@ -42,7 +42,8 @@ def _day(iso: Optional[str]) -> str:
 
 
 def render_html(*, title: str, intro: str, halted: Optional[str], pending: list[dict], todos: list[dict], more: int,
-                handled: list[str], avoided: float, waiting: float, ics: list[str]) -> str:
+                handled: list[str], avoided: float, waiting: float, ics: list[str],
+                breakdown: Optional[list[str]] = None) -> str:
     h = ["<!doctype html>", "<html lang=en><head><meta charset=utf-8>",
          "<meta name=viewport content='width=device-width,initial-scale=1'>",
          f"<title>{e(title)}</title><style>{_CSS}</style></head><body><main>",
@@ -53,7 +54,8 @@ def render_html(*, title: str, intro: str, halted: Optional[str], pending: list[
         h.append("<h2>Ready for a yes</h2>")
         for a in pending:
             p = a["payload"]
-            what = (f"Pay £{float(p['amount']):.2f} (ref {p.get('reference', '')})" if a["kind"] == "payment"
+            to = f" to {p['payee_name']}" if p.get("payee_name") else ""
+            what = (f"Pay £{float(p['amount']):.2f}{to} (ref {p.get('reference', '')})" if a["kind"] == "payment"
                     else f"Switch {str(p['vendor']).title()} to {p['plan']}")
             h.append(f"<div class='card yes'><b>{e(what)}</b><p class=why>{e(a['reason'])}.</p>"
                      f"<p class=first>Say yes with <code>almond approve {e(a['id'])}</code></p></div>")
@@ -70,6 +72,8 @@ def render_html(*, title: str, intro: str, halted: Optional[str], pending: list[
     h.append("<h2>ADHD tax avoided</h2>")
     h.append(f"<div class=tax><b>£{avoided:,.2f}</b>this time"
              + (f", plus £{waiting:,.2f} once you say yes." if waiting else ".") + "</div>")
+    if breakdown:
+        h.append("<ul class=meta>" + "".join(f"<li>{e(x)}</li>" for x in breakdown) + "</ul>")
     if handled:
         h.append(f"<h2>What I handled</h2><details><summary>{len(handled)} things done, nothing for you to do</summary><ul>"
                  + "".join(f"<li>{e(x)}</li>" for x in handled) + "</ul>")
