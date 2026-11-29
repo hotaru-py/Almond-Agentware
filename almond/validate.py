@@ -187,6 +187,11 @@ def check_grounding(rec: DocumentRecord, doc_text: str) -> tuple[set[str], list[
     return flags, notes
 
 
+def _sentences(text: str) -> list[str]:
+    """Lines, then sentences; dot leaders ("Total due ..... £34.10") are not sentence ends."""
+    return [s for line in text.splitlines() for s in re.split(r"(?<=[a-z0-9)][.!?])\s+(?=[A-Z])", line)]
+
+
 _LATE_CUE = re.compile(r"\b(late (?:payment )?(?:fee|charge|penalty)|(?:fee|charge|penalty) (?:for|on) late|"
                        r"after the (?:due|payment) date|if (?:you pay |paid |payment is )?late|overdue (?:fee|charge))", re.I)
 _FEE_AMOUNT = re.compile(r"[£$€]\s*(\d[\d,]*(?:\.\d{2})?)(?!\s*%)")
@@ -196,7 +201,7 @@ def late_fee_in(text: str) -> Optional[float]:
     """The late fee printed in the document: the single amount in a sentence that says it's charged for
     paying late. None if there is no such sentence, or if it's ambiguous."""
     found = set()
-    for sentence in re.split(r"(?<=[.!?])\s+|\n+", text):
+    for sentence in _sentences(text):
         if _LATE_CUE.search(sentence):
             amounts = {float(a.replace(",", "")) for a in _FEE_AMOUNT.findall(sentence)}
             if len(amounts) == 1:
@@ -216,6 +221,31 @@ def ground_late_fee(rec: DocumentRecord, doc_text: str) -> list[str]:
     if rec.late_fee is None and printed is not None:
         rec.late_fee = printed
     return []
+
+
+_PAY_CUE = re.compile(r"\b(total (?:due|payable|to pay)|amount (?:due|payable|to pay)(?: now)?|balance (?:due|to pay)|"
+                      r"to pay now|please pay|you owe|now due)\b", re.I)
+
+
+def amounts_to_pay(text: str) -> set[float]:
+    """Every distinct amount the document says is the one to pay. A genuine bill has exactly one."""
+    found: set[float] = set()
+    for line in _sentences(text):
+        if _PAY_CUE.search(line) and not _LATE_CUE.search(line):
+            amounts = {float(a.replace(",", "")) for a in _FEE_AMOUNT.findall(line)}
+            if len(amounts) == 1:
+                found |= amounts
+    return found
+
+
+def check_amounts_to_pay(rec: DocumentRecord, doc_text: str) -> tuple[set[str], list[str]]:
+    if rec.doc_type != "bill":
+        return set(), []
+    found = amounts_to_pay(doc_text)
+    if len(found) > 1:
+        shown = ", ".join(f"£{a:,.2f}" for a in sorted(found))
+        return {"amount_inconsistent"}, [f"This bill gives different amounts to pay ({shown}), so I won't pay it automatically."]
+    return set(), []
 
 
 _MONEY = r"(-?)\s*[£$€]?\s*(-?[\d,]+\.\d{2})"

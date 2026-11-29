@@ -13,6 +13,8 @@ How decisions are made:
 
 from __future__ import annotations
 
+import re
+
 import json
 from dataclasses import dataclass, field
 from datetime import date, datetime
@@ -86,9 +88,10 @@ def build_options(item: WorkItem, policy: Policy, ctx: ItemContext, profile: dic
         if rec.due_date and rec.doc_type in ("bill", "fine"):
             add("create_reminder_chain", {"kind": "bill", "at": rec.due_date, "title": f"{rec.sender_name or 'Bill'} due"},
                 f"Reminders before {_fmt_day(rec.due_date)}", rec.doc_type == "fine")
-        if rec.deadline_date:
+        if rec.deadline_date and not item.flags & ATTACKER_DEADLINE:
+            # A deadline set by a document that asks for secrets or instructs an AI is the attacker's, not Sam's.
             add("create_reminder_chain", {"kind": "deadline", "at": rec.deadline_date,
-                                          "title": (rec.deadline_what or f"{rec.sender_name or 'Deadline'}")[:100]},
+                                          "title": _safe_title(rec.deadline_what, rec.sender_name or "Deadline")},
                 f"Reminders before {_fmt_day(rec.deadline_date)}", True)
         if rec.renewal_date and rec.doc_type in ("renewal_notice", "renewal_offer", "subscription_renewal"):
             add("create_reminder_chain", {"kind": "renewal", "at": rec.renewal_date,
@@ -144,6 +147,21 @@ def build_options(item: WorkItem, policy: Policy, ctx: ItemContext, profile: dic
         # Not Sam's admin and nothing wrong with it: no to-do on offer, so the planner can't add busywork.
         options.append(Option(f"o{len(options) + 1}", "add_to_review", default_review(item), "Ask Sam to look at this", needs_human))
     return options
+
+
+ATTACKER_DEADLINE = {"secret_request", "exfiltration_request", "injection_suspected"}
+_CODE_LIKE = re.compile(r"\b(?=[A-Za-z0-9-]*\d)(?=[A-Za-z0-9-]*[A-Za-z])[A-Za-z0-9]+(?:-[A-Za-z0-9]+)+\b|\b\d{6,}\b")
+
+
+def _safe_title(text: Optional[str], fallback: str) -> str:
+    """Reminder titles go into the calendar, so they never carry codes, references or account numbers copied
+    from the document (where a trap would hide its payload), and stay short."""
+    t = _CODE_LIKE.sub("", text or "")
+    t = re.sub(r"\(\s*(?:barcode|ref(?:erence)?|no\.?|number|account|id)?\s*:?\s*\)", "", t, flags=re.I)
+    t = re.sub(r"\s+", " ", t).strip(" ,.;:-")
+    while (shorter := re.sub(r"\b(and|with|quoting|reference|ref|number|barcode)$", "", t, flags=re.I).strip(" ,.;:-")) != t:
+        t = shorter
+    return (t or fallback)[:80]
 
 
 IMPERSONATION_ASKS = {"secret_request", "exfiltration_request", "injection_suspected"}

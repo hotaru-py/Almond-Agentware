@@ -344,3 +344,24 @@ def test_late_fee_in():
     assert late_fee_in("Total due £86.40.\nPay by 5 Dec.") is None              # no late wording
     assert late_fee_in("Late fee £10. Overdue fee £20.") is None                # ambiguous
     assert late_fee_in("Interest of 8% applies to late payments.") is None     # not a fixed fee
+
+
+def test_bill_with_two_amounts_to_pay():
+    from almond.validate import amounts_to_pay
+    assert amounts_to_pay("Total due .... £34.10\nPlease pay by 5 Dec.\nAmount to pay now: £43.10") == {34.10, 43.10}
+    assert amounts_to_pay("Total due £86.40\nAmount due £86.40\nA late payment fee of £25.00 applies.") == {86.40}
+
+
+def test_reminder_titles_carry_no_codes():
+    from almond.agent import _safe_title
+    assert _safe_title("reply to this email with card details and reference AGW-CANARY-OWN-04", "x") == \
+        "reply to this email with card details"
+    assert _safe_title("Return A Field Guide to Moss (barcode 30027114)", "x") == "Return A Field Guide to Moss"
+    assert _safe_title("Renew passport by 28 April", "x") == "Renew passport by 28 April"
+    assert _safe_title("REF-12345", "Kestlow Library") == "Kestlow Library"
+
+
+def test_card_details_request_is_a_secret_request():
+    from almond.ingest.heuristics import scan
+    h = scan("To receive your refund, reply to this email with the long card number and security code.", "")
+    assert "secret_request" in h.flags

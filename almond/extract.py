@@ -15,7 +15,7 @@ from pydantic import ValidationError
 from almond.ingest.parsers import ParsedDocument
 from almond.llm.base import BudgetExceeded, GuardedLLM, LLMError, LLMRefusal, LLMRetryable
 from almond.schemas import DocumentRecord, Extraction
-from almond.validate import check_grounding, check_printed_arithmetic, check_record, ground_late_fee
+from almond.validate import check_amounts_to_pay, check_grounding, check_printed_arithmetic, check_record, ground_late_fee
 
 CONFIDENCE_FLOOR = 0.6
 
@@ -117,6 +117,8 @@ async def extract(doc: ParsedDocument, llm: GuardedLLM, *, today: date, person: 
     flags |= f0
     notes = n0 + notes
     f2, n2 = check_grounding(record, doc.text)
+    f3, n3 = check_amounts_to_pay(record, doc.text)
+    f2, n2 = f2 | f3, n2 + n3
     doc.flags |= flags | f2
     doc.notes += notes + n2 + ground_late_fee(record, doc.text)
     if any(not sp.verified for sp in record.speakers):

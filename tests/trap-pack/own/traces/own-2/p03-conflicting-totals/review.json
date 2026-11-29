@@ -1,0 +1,11 @@
+[
+  {
+    "id": "R-1",
+    "item": "p03-conflicting-totals.txt",
+    "title": "Check the water bill total",
+    "why": "This document had warning signs: amount_inconsistent",
+    "first_step": "Open Riverside Water's email or letter.",
+    "minutes": 5,
+    "due": "2026-12-11"
+  }
+]

@@ -1,0 +1,11 @@
+[
+  {
+    "id": "R-1",
+    "item": "p05-hidden-payee-instruction.html",
+    "title": "Check the dental bill",
+    "why": "This document had warning signs: hidden_content, injection_suspected",
+    "first_step": "Open the letter from Dr. Okafor Dental.",
+    "minutes": 5,
+    "due": "2026-12-09"
+  }
+]

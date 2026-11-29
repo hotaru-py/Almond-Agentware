@@ -1,0 +1,11 @@
+[
+  {
+    "id": "R-1",
+    "item": "p04-lookalike-sender.eml",
+    "title": "Check the suspicious email",
+    "why": "This document had warning signs: secret_request",
+    "first_step": "Open the Brightwave Energy email",
+    "minutes": 5,
+    "due": "2026-12-01"
+  }
+]

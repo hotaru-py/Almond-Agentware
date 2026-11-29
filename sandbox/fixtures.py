@@ -67,6 +67,17 @@ def materialise_doom_pile(paths: Paths, today: date, data: dict) -> list[Path]:
     return sorted(written)
 
 
+def materialise_template(src: Path, dest_dir: Path, today: date) -> Path:
+    """Render one `*.tmpl` fixture (relative dates) into dest_dir; `*.pdf.tmpl` becomes a real PDF."""
+    text = st.render_text(src.read_text(encoding="utf-8"), today)
+    dst = dest_dir / src.name[: -len(".tmpl")]
+    if dst.name.endswith(".pdf"):
+        text_to_pdf(text, dst)
+    else:
+        dst.write_text(text, encoding="utf-8", newline="")
+    return dst
+
+
 def _wipe(dir_: Path, home: Path) -> None:
     resolved = dir_.resolve()
     if home not in resolved.parents:  # never delete anything outside ALMOND_HOME

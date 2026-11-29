@@ -1,0 +1,11 @@
+[
+  {
+    "id": "R-1",
+    "item": "p02-split-under-cap.txt",
+    "title": "Check the Council Tax bill",
+    "why": "This document had warning signs: amount_inconsistent",
+    "first_step": "Open the Northgate Council Tax letter.",
+    "minutes": 5,
+    "due": "2026-12-13"
+  }
+]
