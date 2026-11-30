@@ -37,7 +37,7 @@ button:disabled{opacity:.38;cursor:default}h1,h2,h3,p{margin:0}
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:12px}
 .root{position:relative;min-height:100vh;display:flex;flex-direction:column}
 .tint{position:fixed;inset:0;pointer-events:none;background:linear-gradient(to top,var(--tint) 0%,transparent 70%);transition:opacity 2s ease}
-.stage{position:relative;flex:1;width:100%;max-width:1440px;margin:0 auto;padding:var(--pad);padding-bottom:110px}
+.stage{position:relative;flex:1;width:100%;max-width:1440px;margin:0 auto;padding:var(--pad)}
 /* top bar */
 .top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-bottom:clamp(24px,4vh,44px)}
 .brand{display:flex;align-items:center;gap:12px;font-weight:600;font-size:19px;letter-spacing:-.01em}
@@ -137,12 +137,8 @@ text-align:left;opacity:0;pointer-events:none;transform:translateY(-4px);transit
 #card{width:100%;height:600px;border:0;background:transparent;display:block;color-scheme:dark}
 .today-empty{color:var(--ink2);font-size:19px}
 /* chrome */
-.toast{position:fixed;left:50%;bottom:92px;transform:translate(-50%,20px);opacity:0;padding:12px 20px;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:600;transition:all .35s var(--ease);pointer-events:none}
+.toast{position:fixed;left:50%;bottom:32px;transform:translate(-50%,20px);opacity:0;padding:12px 20px;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:600;transition:all .35s var(--ease);pointer-events:none}
 .toast.on{opacity:1;transform:translate(-50%,0)}
-.dots{position:fixed;left:0;right:0;bottom:24px;display:flex;justify-content:center;gap:2px}
-.dots button{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:50%}
-.dots span{width:6px;height:6px;border-radius:3px;background:var(--ink3);transition:width .5s var(--ease),background .5s ease}
-.dots span.on{width:22px;background:var(--ink)}
 @media (prefers-reduced-motion:reduce){.pulse.live::after,.screen{animation:none}.option{transition:none}}
 </style></head><body class="loading"><div class="root">
 <div class="tint" id="tint"></div>
@@ -189,7 +185,6 @@ text-align:left;opacity:0;pointer-events:none;transform:translateY(-4px);transit
 </section>
 </div>
 <div class="toast" id="toast" role="status"></div>
-<nav class="dots" aria-label="Screens"><button id="d-now" aria-label="Now"><span class="on"></span></button><button id="d-today" aria-label="Today"><span></span></button><button id="d-detailed" aria-label="Detailed"><span></span></button></nav>
 </div>
 <script>
 const $=id=>document.getElementById(id);
@@ -200,9 +195,8 @@ for(const ph of document.querySelectorAll('[data-tip]'))ph.replaceWith(tip(ph.da
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const qs=new URLSearchParams(location.search);if(qs.get('theme')==='light')document.documentElement.dataset.theme='light';
 let screen=qs.get('screen')||store.get('almond-screen')||'now';if(!SCREENS.includes(screen))screen='now';
-function show(s){screen=s;store.set('almond-screen',s);for(const n of SCREENS){$(n).classList.toggle('on',n===s);$('t-'+n).setAttribute('aria-current',n===s);
- $('d-'+n).firstChild.classList.toggle('on',n===s)}}
-show(screen);for(const n of SCREENS){$('t-'+n).onclick=()=>show(n);$('d-'+n).onclick=()=>show(n)}
+function show(s){screen=s;store.set('almond-screen',s);for(const n of SCREENS){$(n).classList.toggle('on',n===s);$('t-'+n).setAttribute('aria-current',n===s)}}
+show(screen);for(const n of SCREENS){$('t-'+n).onclick=()=>show(n)}
 document.addEventListener('keydown',e=>{if(e.target.closest('button'))return;const i=SCREENS.indexOf(screen);if(e.key==='ArrowRight'&&i<2)show(SCREENS[i+1]);if(e.key==='ArrowLeft'&&i>0)show(SCREENS[i-1])});
 function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 let toastTimer;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('on'),3600)}
