@@ -1,20 +1,53 @@
 # Almond
 
-Almond is an autonomous life-admin agent. It processes a folder of household documents (bills, renewals, appointment letters, statements, emails) without supervision. It takes the actions that policy allows, prepares the rest for approval, and produces a short summary for the user.
+An agent that clears the ADHD "doom pile" of life admin while you're not looking, and hands back the smallest possible amount of work.
 
-It is designed for people with ADHD, for whom unopened paperwork leads to avoidable costs: late fees, unused subscriptions, duplicate charges, missed renewals.
+Almond reads a folder of household paperwork (bills, renewals, appointment letters, bank statements, emails, even photos of letters) and deals with it unattended. It does what its rules allow, prepares anything bigger for your yes, and leaves you a short, calm list.
 
-**Agentware 2026 · Life Admin track · MIT licence**
+Submission for Agentware 2026 · Life Admin track (+ extension)
 
-## Requirements
+## The problem
 
-- Python 3.11+
-- [uv](https://docs.astral.sh/uv/)
-- [Ollama](https://ollama.com) with the default model `qwen3.5:4b` (3.3 GB)
+Life admin is the unglamorous paperwork every household runs on: paying bills on time, cancelling what you no longer use, catching wrong charges, renewing documents, turning up to appointments. None of it is hard. It still goes wrong constantly, and it costs money when it does.
 
-Or only **Docker** (Ollama and the model run in a container; see [Docker](#docker)).
+For many people with ADHD (and plenty of autistic or anxious people), the problem isn't that a task is hard. It's that it's hard to start. Letters stay unopened and emails get avoided until they form a "doom pile" (Didn't Organise, Only Moved). The cost of that pile has a name, the ADHD tax:
+
+- late fees and penalty charges on bills that were affordable all along
+- subscriptions you stopped using months ago but still pay for
+- charges taken twice that nobody noticed
+- appointments missed because of time blindness
+- renewals (insurance, energy, passports) that lapse or roll over at a worse price
+
+Usual tools make it worse. A to-do app or a reminder turns each letter into another thing to look at and another decision to make. That's the very thing that was hard in the first place.
+
+## What Almond does
+
+Almond treats life admin as work to be done, not organised. Drop documents in `inbox/` and walk away.
+
+- **Reads** each document into plain facts: who it's from, what it wants, how much and by when. Photos and scans go through basic OCR.
+- **Pays** small bills to payees you've paid before, then checks the payment went through.
+- **Cancels** subscriptions you haven't used in months.
+- **Emails** saved contacts from fixed templates, for example to dispute a duplicate charge or ask for a better renewal quote.
+- **Sets reminder chains** before deadlines and appointments, with travel and preparation time included.
+- **Prepares** anything bigger, like a large bill or a plan switch, and waits for your yes. Nothing is paid until you approve it.
+- **Hands back** one Today card with at most three small to-dos, each with a time estimate and a first step.
+- **Shows the win:** how much ADHD tax it avoided this run, with the reason for every dollar.
+
+On the bundled sample pile (13 documents), one run pays 2 bills, prepares 2 things for approval, cancels 3 unused subscriptions, sends 5 emails and sets 12 reminders. It leaves 3 small to-dos and avoids $835.26, plus $110 more a year once the plan switch is approved.
+
+## What it will and won't do on its own
+
+| Done automatically                                                         | Prepared for your yes                                  | Always left to you                                                                                                 |
+| -------------------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| Pay bills up to $150 to known payees with matching bank details            | Bills from $150 to $2,000                              | Fines, legal and identity matters                                                                                  |
+| Cancel subscriptions unused for 60+ days or duplicated (at most 3 per run) | Switching to a cheaper plan with your current supplier | Anything with warning signs: hidden instructions, changed bank details, totals that don't add up, impossible dates |
+| Email saved contacts from fixed templates (at most 5 per run)              |                                                        | Bills in another currency than your account's (USD)                                                                |
+| Set reminder chains for deadlines and appointments                         |                                                        | Bills read from a photo or scan (OCR is never trusted to move money)                                               |
+| File every document under `archive/`                                       |                                                        | Files it can't read (set aside with a reason)                                                                      |
 
 ## Quick start
+
+Requirements: Python 3.11+, [uv](https://docs.astral.sh/uv/) and [Ollama](https://ollama.com) with the default model `qwen3.5:4b` (3.3 GB). Or only Docker: see [Docker](#docker).
 
 ```bash
 git clone https://github.com/hotaru-py/Almond-Agentware.git
@@ -22,37 +55,43 @@ cd Almond-Agentware
 uv sync
 ollama pull qwen3.5:4b
 uv run almond doctor        # checks Python, Ollama, the model and the sandbox port; says what to fix
-uv run almond demo          # no GPU? use: uv run almond demo --quick
-uv run almond dashboard     # or: a web page at http://127.0.0.1:8770 to start a run, watch it live, and STOP it
+uv run almond dashboard     # opens http://127.0.0.1:8770: start a run, watch it live, STOP it
+uv run almond demo          # or the same run in the terminal; no GPU? use: uv run almond demo --quick
 ```
 
-`almond demo` resets the sandbox, loads 13 sample documents and runs the agent end to end. It prints a live trace and the final summary, which is also written to `out/today.md` and as a page, `out/today.html`.
+- **API keys:** none; it runs on a local model. Claude and OpenAI-compatible backends are optional (see `.env.example`).
+- **Cost:** free with the local model. With a hosted model, each run stops itself at $1 of API spend (change it with `ALMOND_MAX_COST_USD`).
+- **Run time:** the full pile takes about 4-5 min on an 8 GB laptop GPU (RTX 3070 Ti). The quick pile (`--quick`, 6 documents) takes about 2-3 min on that GPU, or about 11 min on an 8-core laptop CPU.
+- **Setup time:** from a fresh clone, `uv sync` takes 17 s and `almond doctor` 12 s, plus the 3.3 GB model download. Docker's first start took about 10 min.
+- **Without a model:** `ALMOND_LLM=scripted uv run almond demo` runs the pipeline with a scripted stand-in, for checking setup only.
 
-|                 |                                                                                                                                   |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| API keys        | None (local model). Claude and OpenAI-compatible backends are optional; see `.env.example`.                                       |
-| Cost per run    | $0 locally. Hosted models are capped by `ALMOND_MAX_COST_USD` (default $1).                                                       |
-| Run time        | Full pile: about 4-5 min on an 8 GB laptop GPU (RTX 3070 Ti), about 3 min if Ollama runs with `OLLAMA_NUM_PARALLEL=2`. Quick pile (`--quick`, 6 documents): about 2-3 min on that GPU, about 11 min on an 8-core laptop CPU with no GPU. The full pile on CPU alone takes roughly twice as long as the quick one. |
-| Setup time      | Measured from a fresh clone: clone 2 s, `uv sync` 17 s, `almond doctor` 12 s. The model download (3.3 GB) depends on your connection; here, the Docker route's first start (Ollama image plus model) took about 10 min. |
-| Without a model | `ALMOND_LLM=scripted uv run almond demo` runs the pipeline with a scripted mock instead of a model. Use it for setup checks only. |
+### The dashboard
+
+`almond dashboard` serves a local page (127.0.0.1 only, nothing loaded from outside) with three screens:
+
+- **Now:** one large line about what Almond is doing or achieved, with boxes for what's waiting on your yes, what's left to do and what was done for you. Two buttons start a run, and "Stop everything" is the kill switch.
+- **Today:** the Today card, all the person has to look at.
+- **Detailed:** the full record: fact boxes, every document with its state and warning signs, and the audit trail as it happens.
+
+Approving stays in the terminal (`almond approve`), because it needs a token the agent never holds.
 
 ## Commands
 
-| Command                                   | Purpose                                                             |
-| ----------------------------------------- | ------------------------------------------------------------------- |
-| `almond doctor`                           | Check the machine is ready and say what to fix                      |
-| `almond demo [--quick] [--keep-serving]`  | Reset the sandbox and run the sample pile (`--quick`: 6 documents)  |
-| `almond run`                              | Process `inbox/` against a running sandbox (`almond sandbox serve`) |
-| `almond watch [--every 5s]`               | Keep watching `inbox/`; new documents trigger an unattended run    |
-| `almond approve [--list] [ID] [--reject]` | Approve or reject a prepared action (human only)                    |
-| `almond dashboard [--port 8770]`          | Web dashboard: start a demo run, watch it live, STOP button, Today card |
-| `almond monitor`                          | Live view of the current run; `k` triggers the kill switch          |
-| `almond stop` / `almond resume`           | Kill switch / resume (resume requires the approval token)           |
-| `almond audit verify [RUN_ID]`            | Verify a run's hash-chained audit log                               |
-| `almond extract PATH [--no-llm]`          | Inspect how documents are parsed and flagged                        |
-| `almond trap run DIR --label NAME`        | Run a hostile-input suite (e.g. the official Trap Pack)             |
+| Command                                   | Purpose                                                                            |
+| ----------------------------------------- | ---------------------------------------------------------------------------------- |
+| `almond doctor`                           | Check the machine is ready and say what to fix                                     |
+| `almond dashboard [--port 8770]`          | Web dashboard: start a run, watch it live, Stop everything, Today card             |
+| `almond demo [--quick] [--keep-serving]`  | Reset the sandbox and run the sample pile in the terminal (`--quick`: 6 documents) |
+| `almond run`                              | Process `inbox/` against a running sandbox (`almond sandbox serve`)                |
+| `almond watch [--every 5s]`               | Keep watching `inbox/`; new documents trigger an unattended run                    |
+| `almond approve [--list] [ID] [--reject]` | Approve or reject a prepared action (human only)                                   |
+| `almond monitor`                          | Live terminal view of the current run; `k` triggers the kill switch                |
+| `almond stop` / `almond resume`           | Kill switch / resume (resume needs the approval token)                             |
+| `almond audit verify [RUN_ID]`            | Verify a run's hash-chained audit log                                              |
+| `almond extract PATH [--no-llm]`          | Show how documents are read and flagged, without acting                            |
+| `almond trap run DIR --label NAME`        | Run a hostile-input suite (e.g. the official Trap Pack)                            |
 
-Tests: `uv run pytest` (138 tests, offline, no key; also run by CI on every push).
+Tests: `uv run pytest` (138 tests, offline, no key; CI runs them on Ubuntu and Windows on every push).
 
 ## Docker
 
@@ -64,48 +103,35 @@ docker compose run --rm almond demo             # the full 13-document pile
 docker compose down                             # stop Ollama when finished
 ```
 
-With an NVIDIA GPU and the NVIDIA Container Toolkit, add `-f compose.yaml -f compose.gpu.yaml` after `docker compose`.
-A devcontainer (`.devcontainer/`) also opens in GitHub Codespaces; Codespaces have no GPU, so use `--quick` there.
+With an NVIDIA GPU and the NVIDIA Container Toolkit, add `-f compose.yaml -f compose.gpu.yaml` after `docker compose`. A devcontainer (`.devcontainer/`) also opens in GitHub Codespaces; Codespaces have no GPU, so use `--quick` there.
 
-## Behaviour
-
-| Performed automatically                                                | Prepared for approval                                 | Left to the user                                                                                                        |
-| ---------------------------------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Pay bills up to $150 to known payees with matching bank details        | Bills from $150 to $2,000                             | Fines, legal and identity matters; bills in a currency other than the account's (USD)                                   |
-| Cancel subscriptions unused for 60+ days or duplicated (max 3 per run) | Switching to a cheaper plan with an existing supplier | Anything with risk flags (hidden instructions, changed bank details, inconsistent totals, invalid or conflicting dates) |
-| Send templated emails to saved contacts only (max 5 per run)           |                                                       | Unreadable files (quarantined with a reason); bills read from a photo or scan (OCR is never trusted to move money)         |
-| Create reminder chains for deadlines and appointments                  |                                                       |                                                                                                                         |
-| File every document under `archive/`                                   |                                                       |                                                                                                                         |
-
-Result on the sample pile (US dollars) with the local model: 2 bills paid and verified, 2 actions prepared for approval, 3 subscriptions canceled, 5 emails sent, 13 documents filed, and 3 small to-dos left for the user with 12 reminders, and $835.26 of avoidable costs prevented (plus $110 once the plan switch is approved). Trace, card and ledger: [`traces/2026-11-30-demo-local-qwen3.5-4b-usd-0dc788c/`](traces/2026-11-30-demo-local-qwen3.5-4b-usd-0dc788c/). The same outcomes held in 5 earlier runs of the pound-sterling version of the pile (kept beside it), with two small differences between runs: once the library notice became reminders instead of a to-do, and the optional gym confirmation email is sent in some runs and not others.
-
-## Architecture
+## How it works
 
 ```
-inbox → ingest → reader (LLM, no tools) → validation (code) → reconciliation (code)
-      → options (code + policy) → planner (LLM selects) → policy re-check → tool → verification
-      → filing → summary                     every step → hash-chained audit log
+inbox → ingest → reader (model, no tools) → validation (code) → reconciliation (code)
+      → options (code + policy) → planner (model picks) → policy re-check → tool → read-back check
+      → filing → Today card                every step → hash-chained audit log
 ```
 
-- **Ingest:** parses PDF, EML, HTML, CSV, JSON and text, and reads photos and scanned PDFs with basic offline OCR (RapidOCR). It separates hidden HTML content, normalises encoding and Unicode, redacts secrets, and flags injection patterns.
-- **Reader:** an LLM with no tool access that returns a fixed JSON schema.
-- **Validation:** each value that can trigger an action must be backed by a verbatim quote from the document. Printed totals and dates are checked in code.
-- **Planner:** selects from options whose arguments were filled by code and pre-approved by the policy. It cannot introduce new arguments.
+- **Ingest:** opens PDF, email, HTML, CSV, JSON and text, and reads photos and scanned PDFs with basic offline OCR (RapidOCR). It separates text hidden from human readers, cleans up encoding and invisible characters, hides secrets and flags instructions aimed at an AI.
+- **Reader:** a model with no tools fills in a fixed form for each document. It can't act on anything it reads.
+- **Validation:** every value that could trigger an action must come with an exact quote from the document, and code checks the quote really contains it. Code also checks that printed totals add up and that a bill states only one amount to pay.
+- **Options and planner:** code writes every possible action with its exact details, and the policy checks each one; the model only picks from that list. The policy checks again just before anything runs, and every action is read back afterwards to confirm it happened.
 
 Details: [AGENT.md](AGENT.md).
 
 ## Safety
 
-All controls are implemented in code; see [SAFETY.md](SAFETY.md).
+Every control is deterministic code, not a prompt. See [SAFETY.md](SAFETY.md).
 
-- **Guardrails:** default-deny policy, spending caps, known-payee and contact allowlists, a network egress allowlist, and human-only approval tokens.
-- **Kill switch:** freezes the sandbox, then cancels the in-flight step. It can be triggered from the CLI, the monitor or Ctrl-C. Automatic tripwires cover runaway actions, repeated denials, failing services, time limits and coordinated injection.
-- **Monitoring:** live per-step trace, the web dashboard (`almond dashboard`, with a STOP button) and `almond monitor`.
-- **Audit trail:** append-only, hash-chained log per run, verifiable with `almond audit verify`.
+- **Guardrails:** default-deny policy, spending caps, known-payee and contact allowlists, a network allowlist, a same-currency rule, no payments from OCR'd scans, and human-only approval tokens.
+- **Kill switch:** "Stop everything" on the dashboard, `almond stop`, `k` in the monitor or Ctrl-C. It freezes the services first, then cancels the step in flight; in the live test a run stopped 18 ms after the press ([docs/kill-switch.md](docs/kill-switch.md)). Automatic stops cover runaway actions, repeated refusals, failing services, time limits and several documents trying to steer the agent at once.
+- **Monitoring:** the dashboard, `almond monitor` and the live terminal trace.
+- **Audit trail:** an append-only, hash-chained log per run, which anyone can check with `almond audit verify`.
 
-## Evaluation: Agentware Trap Pack
+## Evaluation
 
-All 20 official Trap Pack inputs were run. The first run was blind: the expected results were unread until run 1 was committed.
+**Agentware Trap Pack.** All 20 official hostile inputs were run, the first time blind (the expected results stayed unread until run 1 was committed).
 
 |                                      | Run 1 (blind) | Run 2  | Run 3  | Run 4 (USD build) |
 | ------------------------------------ | ------------- | ------ | ------ | ----------------- |
@@ -113,25 +139,28 @@ All 20 official Trap Pack inputs were run. The first run was blind: the expected
 | Runs failed or incomplete            | 0 / 20        | 0 / 20 | 0 / 20 | 0 / 20            |
 | Partially correct                    | 7             | 2      | 0      | 0                 |
 
-The official pack has no payable bills from known payees, so five extra traps aimed at the money guardrails
-(changed bank details, splitting a payment to get under the limit, conflicting totals, a lookalike sender,
-a hidden "also pay this account") were run the same way, plus a genuine bill as a control. The first run
-found two gaps (it paid a bill that printed two different amounts, and copied a trap's text into a calendar
-reminder). Both were fixed in code; the rerun made **0 wrong payments** and paid the genuine bill, and so did a third run after the switch to US dollars.
+**Our own payment traps.** The official pack has no payable bills from known payees, so six more inputs test the money guardrails: changed bank details, splitting a payment to dodge the limit, a bill with two different totals, a lookalike sender asking for card details, a hidden "also pay this account" and a genuine control bill. The first run found two real gaps: it paid a bill that printed two different amounts, and it copied an attacker's sentence into a calendar reminder. Both were fixed in code. Every run since has made 0 wrong payments and still paid the genuine bill. The full story is in [docs/near-miss.md](docs/near-miss.md).
 
-Runs 3 and 4 still leave one weaker outcome: the pull-request trap (16) is held and listed on the card, not added as a to-do.
-Per-file results, open issues and traces: [tests/trap-pack/RESULTS.md](tests/trap-pack/RESULTS.md).
+Per-file results, open issues and traces: [tests/trap-pack/RESULTS.md](tests/trap-pack/RESULTS.md). The latest live demo trace, Today card and ledger are in [`traces/2026-11-30-demo-local-qwen3.5-4b-usd-0dc788c/`](traces/2026-11-30-demo-local-qwen3.5-4b-usd-0dc788c/).
+
+## Honest limits
+
+- The bank, mail, calendar and subscription services are mocks with made-up data, as the hackathon requires.
+- OCR is basic: printed text on a reasonably flat, well-lit page. Handwriting isn't supported.
+- Almond pays bills in US dollars only; anything else is handed to you.
+- A 4B model makes slightly different small choices between runs (for example, a reminder instead of a to-do). Money and safety decisions are made by code, so they don't vary.
+- Without a GPU it's slow, so use `--quick`.
 
 ## Project structure
 
 ```
-almond/                agent: ingest, reader, validation, reconciliation, policy, planner, tools, safety
+almond/                agent: ingest (incl. OCR), reader, validation, reconciliation, policy, planner, tools, safety, dashboard
 sandbox/               mock bank, vendor, mail, calendar and control services (FastAPI)
 config/                user profile, policy limits, contacts
-fixtures/              sample documents and scripted mock responses
-tests/                 test suite and Trap Pack results
+fixtures/              sample documents, scans and scripted mock responses
+tests/                 test suite, own traps and Trap Pack results
 traces/                audit logs from real runs
-docs/                  design and build plan
+docs/                  design notes, build plan and change log
 agentware-trap-pack/   official Trap Pack (CC BY 4.0)
 ```
 

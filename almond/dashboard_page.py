@@ -168,8 +168,7 @@ text-align:left;opacity:0;pointer-events:none;transform:translateY(-4px);transit
 </section>
 
 <section class="screen" id="today" aria-label="Today">
-<div class="lead"><div class="pill" id="t-pill"><span class="pulse"></span><span>The Today card</span></div>
-<p class="hero-sub">All the person has to look at, written when the run finishes. The same card is saved as out/today.html and out/today.md.</p></div>
+<div class="lead"><div class="pill" id="t-pill"><span class="pulse"></span><span>The Today card</span></div></div>
 <p class="today-empty no-sk" id="today-empty" hidden>The Today card appears here when a run finishes.</p>
 <div class="today-wrap" id="today-wrap"><span class="sk" aria-hidden="true"></span><iframe id="card" title="Today card" hidden></iframe></div>
 </section>
@@ -195,8 +194,12 @@ for(const ph of document.querySelectorAll('[data-tip]'))ph.replaceWith(tip(ph.da
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const qs=new URLSearchParams(location.search);if(qs.get('theme')==='light')document.documentElement.dataset.theme='light';
 let screen=qs.get('screen')||store.get('almond-screen')||'now';if(!SCREENS.includes(screen))screen='now';
-function show(s){screen=s;store.set('almond-screen',s);for(const n of SCREENS){$(n).classList.toggle('on',n===s);$('t-'+n).setAttribute('aria-current',n===s)}}
-show(screen);for(const n of SCREENS){$('t-'+n).onclick=()=>show(n)}
+// The card's height can only be measured while the Today screen is visible, so measure on show and on load.
+function fitCard(){const f=$('card');if(f.hidden||screen!=='today')return;try{const d=f.contentDocument;
+ const h=Math.max(d.documentElement.scrollHeight,d.body?d.body.scrollHeight:0);if(h>40)f.style.height=(h+8)+'px'}catch(e){}}
+function show(s){screen=s;store.set('almond-screen',s);for(const n of SCREENS){$(n).classList.toggle('on',n===s);$('t-'+n).setAttribute('aria-current',n===s)}
+ if(s==='today'){requestAnimationFrame(fitCard);setTimeout(fitCard,250)}}
+show(screen);for(const n of SCREENS){$('t-'+n).onclick=()=>show(n)}window.addEventListener('resize',fitCard);
 document.addEventListener('keydown',e=>{if(e.target.closest('button'))return;const i=SCREENS.indexOf(screen);if(e.key==='ArrowRight'&&i<2)show(SCREENS[i+1]);if(e.key==='ArrowLeft'&&i>0)show(SCREENS[i-1])});
 function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 let toastTimer;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('on'),3600)}
@@ -250,8 +253,7 @@ function renderLedger(s,p){const c=s.counts||{};
  for(const f of s.feed){if(f.seq<=shown)continue;shown=f.seq;trailCount++;const li=el('li','row '+f.level);li.append(el('span','row-lead',f.ts),el('span','row-title',f.text));tr.append(li)}
  $('trail-n').textContent=trailCount;if(bottom)tr.scrollTop=tr.scrollHeight;
  if(s.card&&s.status!=='running'&&!cardShown){cardShown=true;const f=$('card');f.hidden=false;$('today-empty').hidden=true;
-  const fit=()=>{try{f.style.height=(f.contentDocument.documentElement.scrollHeight+8)+'px'}catch(e){}};
-  f.onload=()=>{fit();setTimeout(fit,300);$('today-wrap').classList.add('ready')};f.src='/today?embed=1&t='+Date.now()}}
+  f.onload=()=>{fitCard();setTimeout(fitCard,300);$('today-wrap').classList.add('ready')};f.src='/today?embed=1&t='+Date.now()}}
 let fails=0,loaded=false;
 function finishLoading(){if(loaded)return;loaded=true;document.body.classList.remove('loading');$('trail').replaceChildren();
  if(!$('docs').dataset.k)$('docs').replaceChildren();if(!$('facts').dataset.k)$('facts').replaceChildren()}
