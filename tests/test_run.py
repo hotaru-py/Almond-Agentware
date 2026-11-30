@@ -278,6 +278,9 @@ def test_dashboard_shows_a_finished_run_and_guards_its_buttons(env):
     assert s["counts"]["staged"] == 2 and s["counts"]["canceled"] == 3 and len(s["docs"]) == 13
     assert any(f["text"].startswith("Paid $86.40 to Brightwave Energy") for f in s["feed"])
     assert s["card"] and "Today" in client.get("/today").text
+    assert "<body class=embed>" in client.get("/today?embed=1").text  # shown inside the dashboard's Today screen
+    page = client.get("/").text
+    assert all(f'id="t-{n}"' in page for n in ("now", "today", "detailed")) and "ADHD tax is money lost" in page
     assert "<script src" not in client.get("/").text  # no external scripts
     # POSTs need the header (a cross-site form can't send it); stop works like `almond stop`.
     assert client.post("/api/stop").status_code == 403

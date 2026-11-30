@@ -51,7 +51,22 @@ details summary::after{content:"Show";float:right;font-size:13px;color:var(--ink
 details[open] summary::after{content:"Hide"}
 details ul{list-style:none;margin:12px 0 0;padding:0}details li{padding:7px 0;border-top:1px solid var(--line);color:var(--ink2)}
 .more{color:var(--ink3);font-size:14px}a{color:var(--accent)}
+.tip{position:relative;display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;border-radius:50%;
+border:1.5px solid var(--ink3);color:var(--ink2);font:italic 700 11px/1 Georgia,serif;cursor:help;vertical-align:middle;flex:none}
+.tip:hover,.tip:focus{border-color:var(--accent);color:var(--accent);outline:none}
+.tipbox{position:absolute;top:calc(100% + 10px);left:-12px;width:min(300px,80vw);padding:12px 14px;border-radius:14px;
+background:var(--ink);color:var(--bg);font:500 14px/1.45 system-ui,sans-serif;text-transform:none;letter-spacing:0;
+opacity:0;pointer-events:none;transform:translateY(-4px);transition:opacity .2s ease,transform .2s ease;z-index:5}
+.tip:hover .tipbox,.tip:focus .tipbox{opacity:1;transform:none}
+body.embed{background:transparent}body.embed .top{display:none}body.embed main{max-width:none;padding:8px 0 40px}
 """
+
+
+def _tip(key: str) -> str:
+    from almond.glossary import GLOSSARY
+
+    text = e(GLOSSARY[key])
+    return f"<span class=tip tabindex=0 role=note aria-label='{text}'>i<span class=tipbox>{text}</span></span>"
 
 
 def _day(iso: Optional[str]) -> str:
@@ -72,7 +87,7 @@ def render_html(*, title: str, intro: str, halted: Optional[str], pending: list[
     if halted:
         h.append(f"<div class=halt>I stopped early: {e(halted)}. Nothing else was changed after that point.</div>")
     if pending:
-        h.append(f"<section><h2>Ready for a yes <span class=count>{len(pending)}</span></h2>")
+        h.append(f"<section><h2>Ready for a yes <span class=count>{len(pending)}</span>{_tip('yes')}</h2>")
         for a in pending:
             p = a["payload"]
             to = f" to {p['payee_name']}" if p.get("payee_name") else ""
@@ -83,7 +98,7 @@ def render_html(*, title: str, intro: str, halted: Optional[str], pending: list[
                      f"<div class=cmd>Say yes with <code>almond approve {e(a['id'])}</code></div></div>")
         h.append("</section>")
     if todos:
-        h.append(f"<section><h2>Your to-dos <span class=count>{len(todos)}</span></h2>")
+        h.append(f"<section><h2>Your to-dos <span class=count>{len(todos)}</span>{_tip('todo')}</h2>")
         for i, r in enumerate(todos, start=1):
             chips = [f"about {e(str(r.get('minutes') or 5))} min"] + ([f"by {e(_day(r['due']))}"] if r.get("due") else [])
             h.append(f"<div class='box todo'><span class=num>{i}</span><div><h3>{e(str(r['title']))}</h3>"
@@ -93,7 +108,7 @@ def render_html(*, title: str, intro: str, halted: Optional[str], pending: list[
         if more:
             h.append(f"<p class=more>{more} more can wait; they're in out/review.json.</p>")
         h.append("</section>")
-    h.append("<section><h2>ADHD tax avoided</h2><div class='box tax'>"
+    h.append(f"<section><h2>ADHD tax avoided {_tip('adhd_tax')}</h2><div class='box tax'>"
              f"<div class=big>${avoided:,.2f}</div><p class=sub>this time"
              + (f", plus ${waiting:,.2f} once you say yes." if waiting else ".") + "</p>")
     if breakdown:
@@ -105,7 +120,7 @@ def render_html(*, title: str, intro: str, halted: Optional[str], pending: list[
     h.append("</div></section>")
     if handled:
         summary = done_summary or f"{len(handled)} things done"
-        h.append(f"<section><h2>What I handled</h2><div class=box><details><summary>{e(summary)}. Nothing for you to do.</summary><ul>"
+        h.append(f"<section><h2>What I handled {_tip('done')}</h2><div class=box><details><summary>{e(summary)}. Nothing for you to do.</summary><ul>"
                  + "".join(f"<li>{e(x)}</li>" for x in handled) + "</ul>")
         if ics:
             h.append("<p class=more>Calendar files: " + ", ".join(f"<a href='calendar/{e(n)}'>{e(n)}</a>" for n in ics) + "</p>")

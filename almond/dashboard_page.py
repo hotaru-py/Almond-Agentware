@@ -1,12 +1,17 @@
 """The dashboard page: one self-contained HTML document (no external scripts, fonts or images).
 
-Two screens, after the calm, ambient style of a wall display:
+Three screens, after the calm, ambient style of a wall display:
 - Now: one large line about what Almond is doing, then info boxes (waiting on your yes, for you to do, done
   for you) and the run options. STOP is always in reach.
-- Ledger: the full record. Fact boxes, every document with its state, the audit trail as it happens, and the
-  Today card.
+- Today: the Today card, all the person has to look at.
+- Detailed: the full record. Fact boxes, every document with its state, the audit trail as it happens.
+Small "i" buttons explain the terms (almond/glossary.py), on hover or keyboard focus.
 Almond browns, dark by default (?theme=light for the light version). The accent appears once per box.
 """
+
+import json
+
+from almond.glossary import GLOSSARY
 
 ALMOND_PATH = "M12 2.6C16.4 5.6 18.6 10.4 18 14.6C17.4 18.6 14.9 21.4 12 21.4C9.1 21.4 6.6 18.6 6 14.6C5.4 10.4 7.6 5.6 12 2.6Z"
 
@@ -105,7 +110,21 @@ button:disabled{opacity:.38;cursor:default}h1,h2,h3,p{margin:0}
 .tag{display:inline-block;font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--ink2);margin:4px 6px 0 0}
 .row.good .row-lead{color:var(--good)}.row.bad .row-title,.row.bad .row-lead{color:var(--bad)}
 .trail{max-height:min(64vh,680px);overflow:auto;padding-right:6px}
-#cardwrap{display:none}#card{width:100%;height:600px;border:0;border-radius:16px;background:var(--bg);display:block}
+/* tips */
+.tip{position:relative;display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;border-radius:50%;
+border:1.5px solid var(--ink3);color:var(--ink2);font:italic 700 11px/1 Georgia,serif;cursor:help;vertical-align:middle;flex:none;
+letter-spacing:0;margin-left:2px}
+.tip:hover,.tip:focus{border-color:var(--accent);color:var(--accent);outline:none}
+.tipbox{position:absolute;top:calc(100% + 10px);left:-12px;width:min(320px,80vw);padding:12px 14px;border-radius:14px;
+background:var(--ink);color:var(--bg);font:500 14px/1.45 -apple-system,"Segoe UI",system-ui,sans-serif;font-style:normal;
+text-align:left;opacity:0;pointer-events:none;transform:translateY(-4px);transition:opacity .2s ease,transform .2s ease;z-index:30}
+.tip.r .tipbox{left:auto;right:-12px}
+.tip:hover .tipbox,.tip:focus .tipbox{opacity:1;transform:none}
+.hero .tip{width:30px;height:30px;font-size:17px;margin-left:14px;vertical-align:.35em}
+/* Today */
+.today-wrap{width:100%;max-width:820px}
+#card{width:100%;height:600px;border:0;background:transparent;display:block;color-scheme:dark}
+.today-empty{color:var(--ink2);font-size:19px}
 /* chrome */
 .toast{position:fixed;left:50%;bottom:92px;transform:translate(-50%,20px);opacity:0;padding:12px 20px;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:600;transition:all .35s var(--ease);pointer-events:none}
 .toast.on{opacity:1;transform:translate(-50%,0)}
@@ -118,8 +137,8 @@ button:disabled{opacity:.38;cursor:default}h1,h2,h3,p{margin:0}
 <div class="tint" id="tint"></div>
 <div class="stage">
 <header class="top"><div class="brand">__LOGO__Almond</div><span class="clock" id="clock"></span><span class="spacer"></span>
-<nav class="tabs" aria-label="Screens"><button id="t-now" aria-current="true">Now</button><button id="t-ledger" aria-current="false">Ledger</button></nav>
-<button id="stop" class="stop" title="Kill switch: freeze every service and cancel the step in flight">Stop everything</button></header>
+<nav class="tabs" aria-label="Screens"><button id="t-now" aria-current="true">Now</button><button id="t-today" aria-current="false">Today</button><button id="t-detailed" aria-current="false">Detailed</button></nav>
+<button id="stop" class="stop" title="Kill switch: freeze every service and cancel the step in flight">Stop everything</button><span data-tip="stop" class="r"></span></header>
 <div class="notice" id="notice"></div>
 
 <section class="screen on" id="now" aria-label="Now">
@@ -127,9 +146,9 @@ button:disabled{opacity:.38;cursor:default}h1,h2,h3,p{margin:0}
 <h1 class="hero" id="n-hero">Clear the pile.</h1><p class="hero-sub" id="n-sub"></p>
 <div class="progress" id="n-progress" hidden><span id="n-bar"></span></div></div>
 <div class="grid3" id="n-info" hidden>
-<article class="box info"><div class="box-head"><span class="label">Waiting on your yes</span><span class="count" id="i-yes-n">0</span></div><ul class="items" id="i-yes"></ul></article>
-<article class="box info"><div class="box-head"><span class="label">For you to do</span><span class="count" id="i-todo-n">0</span></div><ul class="items" id="i-todo"></ul></article>
-<article class="box info"><div class="box-head"><span class="label">Done for you</span><span class="count" id="i-done-n">0</span></div><ul class="items" id="i-done"></ul></article>
+<article class="box info"><div class="box-head"><span class="label">Waiting on your yes <span data-tip="yes"></span></span><span class="count" id="i-yes-n">0</span></div><ul class="items" id="i-yes"></ul></article>
+<article class="box info"><div class="box-head"><span class="label">For you to do <span data-tip="todo"></span></span><span class="count" id="i-todo-n">0</span></div><ul class="items" id="i-todo"></ul></article>
+<article class="box info"><div class="box-head"><span class="label">Done for you <span data-tip="done" class="r"></span></span><span class="count" id="i-done-n">0</span></div><ul class="items" id="i-done"></ul></article>
 </div>
 <div id="n-options"><p class="label" id="o-label" style="margin-bottom:14px">Start a run</p><div class="grid2">
 <button class="box option primary" id="quick"><span class="label" style="color:inherit;opacity:.75">Quick pile · about 2 min</span><h3>6 documents</h3>
@@ -139,29 +158,39 @@ button:disabled{opacity:.38;cursor:default}h1,h2,h3,p{margin:0}
 </div></div>
 </section>
 
-<section class="screen" id="ledger" aria-label="Ledger">
+<section class="screen" id="today" aria-label="Today">
+<div class="lead"><div class="pill" id="t-pill"><span class="pulse"></span><span>The Today card</span></div>
+<p class="hero-sub">All the person has to look at, written when the run finishes. The same card is saved as out/today.html and out/today.md.</p></div>
+<p class="today-empty" id="today-empty">The Today card appears here when a run finishes.</p>
+<div class="today-wrap"><iframe id="card" title="Today card" hidden></iframe></div>
+</section>
+
+<section class="screen" id="detailed" aria-label="Detailed">
 <div class="ledger-head"><div class="lead"><div class="pill" id="l-pill"><span class="pulse" id="l-pulse"></span><span id="l-pilltext">No run yet</span></div>
 <h1 class="hero medium" id="l-hero">Nothing recorded yet</h1></div><p class="label" id="l-run"></p></div>
 <div class="facts" id="facts"></div>
 <div class="panels">
-<article class="box"><div class="box-head"><span class="label">Documents</span><span class="count" id="docs-n">0</span></div><ul class="rows" id="docs"></ul></article>
-<article class="box"><div class="box-head"><span class="label">Audit trail &middot; every step, from the hash-chained log</span><span class="count" id="trail-n">0</span></div><ul class="rows trail" id="trail"></ul></article>
+<article class="box"><div class="box-head"><span class="label">Documents <span data-tip="documents"></span></span><span class="count" id="docs-n">0</span></div><ul class="rows" id="docs"></ul></article>
+<article class="box"><div class="box-head"><span class="label">Audit trail &middot; every step, from the hash-chained log <span data-tip="audit" class="r"></span></span><span class="count" id="trail-n">0</span></div><ul class="rows trail" id="trail"></ul></article>
 </div>
-<article class="box" id="cardwrap"><div class="box-head"><span class="label">The Today card &middot; all the person has to look at</span></div><iframe id="card" title="Today card"></iframe></article>
 </section>
 </div>
 <div class="toast" id="toast" role="status"></div>
-<nav class="dots" aria-label="Screens"><button id="d-now" aria-label="Now"><span class="on"></span></button><button id="d-ledger" aria-label="Ledger"><span></span></button></nav>
+<nav class="dots" aria-label="Screens"><button id="d-now" aria-label="Now"><span class="on"></span></button><button id="d-today" aria-label="Today"><span></span></button><button id="d-detailed" aria-label="Detailed"><span></span></button></nav>
 </div>
 <script>
 const $=id=>document.getElementById(id);
+const GLOSSARY=__GLOSSARY__;const SCREENS=['now','today','detailed'];
+function tip(key,right){const s=document.createElement('span');s.className='tip'+(right?' r':'');s.tabIndex=0;s.setAttribute('role','note');
+ s.setAttribute('aria-label',GLOSSARY[key]);s.textContent='i';const b=document.createElement('span');b.className='tipbox';b.textContent=GLOSSARY[key];s.append(b);return s}
+for(const ph of document.querySelectorAll('[data-tip]'))ph.replaceWith(tip(ph.dataset.tip,ph.classList.contains('r')));
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const qs=new URLSearchParams(location.search);if(qs.get('theme')==='light')document.documentElement.dataset.theme='light';
-let screen=qs.get('screen')||store.get('almond-screen')||'now';
-function show(s){screen=s;store.set('almond-screen',s);for(const n of ['now','ledger']){$(n).classList.toggle('on',n===s);$('t-'+n).setAttribute('aria-current',n===s);
+let screen=qs.get('screen')||store.get('almond-screen')||'now';if(!SCREENS.includes(screen))screen='now';
+function show(s){screen=s;store.set('almond-screen',s);for(const n of SCREENS){$(n).classList.toggle('on',n===s);$('t-'+n).setAttribute('aria-current',n===s);
  $('d-'+n).firstChild.classList.toggle('on',n===s)}}
-show(screen);for(const n of ['now','ledger']){$('t-'+n).onclick=()=>show(n);$('d-'+n).onclick=()=>show(n)}
-document.addEventListener('keydown',e=>{if(e.target.closest('button'))return;if(e.key==='ArrowRight')show('ledger');if(e.key==='ArrowLeft')show('now')});
+show(screen);for(const n of SCREENS){$('t-'+n).onclick=()=>show(n);$('d-'+n).onclick=()=>show(n)}
+document.addEventListener('keydown',e=>{if(e.target.closest('button'))return;const i=SCREENS.indexOf(screen);if(e.key==='ArrowRight'&&i<2)show(SCREENS[i+1]);if(e.key==='ArrowLeft'&&i>0)show(SCREENS[i-1])});
 function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 let toastTimer;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('on'),3600)}
 async function post(p,ok){const r=await fetch(p,{method:'POST',headers:{'X-Almond':'1'}});if(!r.ok){const t=await r.json().catch(()=>({detail:r.statusText}));toast(t.detail||'That didn’t work')}else if(ok)toast(ok);tick()}
@@ -189,7 +218,7 @@ function renderNow(s,p){const c=s.counts||{},total=Math.max(s.total||0,(s.docs||
  else{pt=(p==='completed'?'Done · ':'Stopped early · ')+mmss(s.elapsed_s||0);if(p!=='completed')pill.classList.add('bad');
   h=s.avoided!=null?`${money(s.avoided)} of ADHD tax, avoided.`:'All done.';
   sub=`${plural(total,'document')} cleared in ${mmss(s.elapsed_s||0)}. `+((s.pending||[]).length||(s.todo_list||[]).length?'Only what’s below is left for you.':'Nothing else needs you today.')}
- $('n-pilltext').textContent=pt;$('n-hero').textContent=h;$('n-sub').textContent=sub;
+ $('n-pilltext').textContent=pt;if($('n-hero').dataset.h!==h){$('n-hero').dataset.h=h;$('n-hero').textContent=h;if(h.includes('ADHD tax'))$('n-hero').append(tip('adhd_tax'))}$('n-sub').textContent=sub;
  const pend=s.pending||[],todo=s.todo_list||[];
  $('i-yes-n').textContent=p==='completed'?pend.length:(c.staged||0);$('i-yes-n').className='count'+((p==='completed'?pend.length:c.staged)?' hot':'');
  items($('i-yes'),p==='completed'?pend.map(a=>({t:a.what,s:cmd(a.id)})):[],p==='completed'?'Nothing waiting.':(c.staged?plural(c.staged,'thing')+' prepared so far.':'Nothing yet.'));
@@ -205,22 +234,27 @@ function renderLedger(s,p){const c=s.counts||{};
  if(!s.run_id)return;$('l-hero').textContent=p==='running'?'Now '+s.now:p==='completed'?'Everything Almond did, and why':'Stopped: '+(s.now||'');
  $('l-run').textContent=`Run ${s.run_id} · ${mmss(s.elapsed_s||0)} · ${plural(c.model_calls||0,'model call')}`;
  const facts=[['Read',c.read],['Paid',c.paid?money(c.paid_total):0],['For your yes',c.staged],['Canceled',c.canceled],['Emails',c.emails],['Reminders',c.reminders],['To-dos',c.todos],['Blocked',c.blocked]];
- $('facts').replaceChildren(...facts.map(([l,v])=>{const d=el('div','box fact');d.append(el('span','label',l),el('b',null,String(v??0)));return d}));
+ const fk=JSON.stringify(facts);if($('facts').dataset.k!==fk){$('facts').dataset.k=fk;$('facts').replaceChildren(...facts.map(([l,v])=>{const d=el('div','box fact'),lab=el('span','label',l+' ');if(l==='Blocked')lab.append(tip('blocked',true));d.append(lab,el('b',null,String(v??0)));return d}))}
  $('docs-n').textContent=s.docs.length;
- $('docs').replaceChildren(...s.docs.map(d=>{const li=el('li','row');const lead=el('span','row-lead');lead.append(el('span','state '+d.state,STATE[d.state]||d.state));li.append(lead);
-  const t=el('span','row-title',d.name);if(d.flags.length){t.append(el('br'));for(const f of d.flags.slice(0,3))t.append(el('span','tag',f.replaceAll('_',' ')))}
-  li.append(t,el('span','row-note',(d.kind||'').replaceAll('_',' ')));return li}));
+ const dk=JSON.stringify(s.docs);if($('docs').dataset.k!==dk){$('docs').dataset.k=dk;$('docs').replaceChildren(...s.docs.map(d=>{const li=el('li','row');const lead=el('span','row-lead');lead.append(el('span','state '+d.state,STATE[d.state]||d.state));li.append(lead);
+  const t=el('span','row-title',d.name);if(d.flags.length){t.append(el('br'));for(const f of d.flags.slice(0,3))t.append(el('span','tag',f.replaceAll('_',' ')));t.append(tip('flags'))}
+  li.append(t,el('span','row-note',(d.kind||'').replaceAll('_',' ')));return li}))}
  const tr=$('trail'),bottom=tr.scrollTop+tr.clientHeight>=tr.scrollHeight-30;
  for(const f of s.feed){if(f.seq<=shown)continue;shown=f.seq;trailCount++;const li=el('li','row '+f.level);li.append(el('span','row-lead',f.ts),el('span','row-title',f.text));tr.append(li)}
  $('trail-n').textContent=trailCount;if(bottom)tr.scrollTop=tr.scrollHeight;
- if(s.card&&s.status!=='running'&&!cardShown){cardShown=true;$('cardwrap').style.display='block';const f=$('card');
-  f.onload=()=>{try{f.style.height=(f.contentDocument.documentElement.scrollHeight+8)+'px'}catch(e){}};f.src='/today?'+Date.now()}}
+ if(s.card&&s.status!=='running'&&!cardShown){cardShown=true;const f=$('card');f.hidden=false;$('today-empty').hidden=true;
+  const fit=()=>{try{f.style.height=(f.contentDocument.documentElement.scrollHeight+8)+'px'}catch(e){}};
+  f.onload=()=>{fit();setTimeout(fit,300)};f.src='/today?embed=1&t='+Date.now()}}
 async function tick(){let s;try{s=await (await fetch('/api/state',{cache:'no-store'})).json()}catch(e){return}
- if(s.run_id!==runId){runId=s.run_id;shown=-1;trailCount=0;$('trail').replaceChildren();cardShown=false;$('cardwrap').style.display='none'}
+ if(s.run_id!==runId){runId=s.run_id;shown=-1;trailCount=0;$('trail').replaceChildren();cardShown=false;$('card').hidden=true;$('today-empty').hidden=false}
  const p=phase(s),n=$('notice');
  if(p==='stopped'){n.className='notice bad';n.textContent='The kill switch is up. Every service is frozen and runs stop at once. A person clears it with almond resume.'}else n.className='notice';
  const now=new Date();$('clock').textContent=now.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+' · '+now.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'});
  const busy=p==='running'||p==='starting'||p==='stopped';$('quick').disabled=busy;$('full').disabled=busy;
- renderNow(s,p);renderLedger(s,p)}
+ renderNow(s,p);renderLedger(s,p);$('t-pill').className='pill'+(s.card&&p==='completed'?' hot':'')}
 setInterval(tick,700);tick();
-</script></body></html>""".replace("__ALMOND__", ALMOND_PATH).replace("__LOGO__", LOGO)
+</script></body></html>""".replace("__ALMOND__", ALMOND_PATH).replace("__LOGO__", LOGO).replace("__GLOSSARY__", json.dumps(GLOSSARY))
+
+
+def page() -> str:
+    return PAGE

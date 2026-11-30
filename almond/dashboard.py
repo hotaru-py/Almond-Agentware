@@ -19,7 +19,7 @@ import httpx
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
-from almond.dashboard_page import PAGE
+from almond.dashboard_page import page
 from almond.monitor import _latest_run
 from almond.paths import Paths
 from almond.safety import killswitch
@@ -191,7 +191,7 @@ def make_app(paths: Paths, sandbox_url: str) -> FastAPI:
 
     @app.get("/", response_class=HTMLResponse)
     def index() -> str:
-        return PAGE
+        return page()
 
     @app.get("/api/state")
     def state() -> JSONResponse:
@@ -217,11 +217,14 @@ def make_app(paths: Paths, sandbox_url: str) -> FastAPI:
             body.update(_finished_details(paths))
         return JSONResponse(body, headers={"Cache-Control": "no-store"})
 
-    @app.get("/today")
-    def today_card() -> FileResponse:
+    @app.get("/today", response_model=None)
+    def today_card(embed: bool = False) -> FileResponse | HTMLResponse:
         card = paths.out / "today.html"
         if not card.exists():
             raise HTTPException(404, "No Today card yet.")
+        if embed:  # shown inside the dashboard: the dashboard already has the logo and the page frame
+            html = card.read_text(encoding="utf-8").replace("<body>", "<body class=embed>", 1)
+            return HTMLResponse(html, headers={"Cache-Control": "no-store"})
         return FileResponse(card, headers={"Cache-Control": "no-store"})
 
     def _local(x_almond: Optional[str]) -> None:
