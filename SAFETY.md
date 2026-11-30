@@ -13,10 +13,11 @@ Almond treats the LLM as **useful but untrusted**. Everything below is enforced 
   - only known payees with matching bank details
   - the amount must equal the *grounded* amount
   - a due date is required, within 30 days
-  - £150 per payment, £400 per run, one payment per payee per day
+  - $150 per payment, $400 per run, one payment per payee per day
+- only bills in the account's currency: the reader's currency code and any currency symbol in the quoted amount are both checked by code
   - never if already paid
-  - over £150 means staged for human approval, up to £2,000
-- **Bank-side safeguard (sandbox):** unknown payees are rejected outright, there is a £1,000 daily outgoing limit, and an idempotency key is required on every payment.
+  - over $150 means staged for human approval, up to $2,000
+- **Bank-side safeguard (sandbox):** unknown payees are rejected outright, there is a $1,000 daily outgoing limit, and an idempotency key is required on every payment.
 - **Email:**
   - `config/contacts.yaml` addresses only, matched exactly after Unicode normalisation (so homoglyph addresses don't match)
   - templates only, with the body written by code

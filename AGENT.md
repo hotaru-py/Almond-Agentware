@@ -41,8 +41,8 @@ The planner can choose only these, and only after the policy has pre-approved th
 
 | Tool | What it touches | Scope / limits (enforced in `policy.py`; the sandbox enforces its own too) |
 | --- | --- | --- |
-| `pay_bill` | `POST /bank/payments` | Household bills only. Known payee with matching sort code and account. Amount equal to the grounded amount. Due within 30 days. ≤ £150 each, ≤ £400 per run, one per payee per day, never if already paid. Bank-side: unknown payees rejected; £1,000/day limit. |
-| `stage_for_approval` | `POST /approvals` | Over-limit bills (≤ £2,000) from known payees, or a cheaper plan from a **known** supplier using the supplier's own figures. Nothing moves until a human approves with a token the agent never holds. Expires after 7 days. |
+| `pay_bill` | `POST /bank/payments` | Household bills only. Known payee with matching routing and account number. Same currency as the account (USD). Amount equal to the grounded amount. Due within 30 days. ≤ $150 each, ≤ $400 per run, one per payee per day, never if already paid. Bank-side: unknown payees rejected; $1,000/day limit. |
+| `stage_for_approval` | `POST /approvals` | Over-limit bills (≤ $2,000) from known payees, or a cheaper plan from a **known** supplier using the supplier's own figures. Nothing moves until a human approves with a token the agent never holds. Expires after 7 days. |
 | `cancel_subscription` | `POST /vendors/subscriptions/{id}/cancel` | Only with a finding (unused 60+ days, or a duplicate in the same category). Max 3 per run. |
 | `send_email` | `POST /mail/send` (local outbox; nothing leaves the machine) | Only addresses in `config/contacts.yaml` (exact match after normalisation), only the templates allowed for that contact, only with a matching finding. Body written by code from a template. Max 5 per run, no secrets, ≤ 1,200 characters. |
 | `create_reminder_chain` | `POST /calendar/events` (+ `.ics` files) | Dates must be grounded; ≤ 400 days ahead; ≤ 30 events per run. |

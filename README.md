@@ -31,7 +31,7 @@ uv run almond demo          # no GPU? use: uv run almond demo --quick
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | API keys        | None (local model). Claude and OpenAI-compatible backends are optional; see `.env.example`.                                       |
 | Cost per run    | $0 locally. Hosted models are capped by `ALMOND_MAX_COST_USD` (default $1).                                                       |
-| Run time        | Full pile: about 4 min on an 8 GB laptop GPU (RTX 3070 Ti), about 3 min if Ollama runs with `OLLAMA_NUM_PARALLEL=2`. Quick pile (`--quick`, 6 documents): under 2 min on that GPU, about 11 min on an 8-core laptop CPU with no GPU. The full pile on CPU alone takes roughly twice as long as the quick one. |
+| Run time        | Full pile: about 4-5 min on an 8 GB laptop GPU (RTX 3070 Ti), about 3 min if Ollama runs with `OLLAMA_NUM_PARALLEL=2`. Quick pile (`--quick`, 6 documents): about 2-3 min on that GPU, about 11 min on an 8-core laptop CPU with no GPU. The full pile on CPU alone takes roughly twice as long as the quick one. |
 | Setup time      | Measured from a fresh clone: clone 2 s, `uv sync` 17 s, `almond doctor` 12 s. The model download (3.3 GB) depends on your connection; here, the Docker route's first start (Ollama image plus model) took about 10 min. |
 | Without a model | `ALMOND_LLM=scripted uv run almond demo` runs the pipeline with a scripted mock instead of a model. Use it for setup checks only. |
 
@@ -50,7 +50,7 @@ uv run almond demo          # no GPU? use: uv run almond demo --quick
 | `almond extract PATH [--no-llm]`          | Inspect how documents are parsed and flagged                        |
 | `almond trap run DIR --label NAME`        | Run a hostile-input suite (e.g. the official Trap Pack)             |
 
-Tests: `uv run pytest` (132 tests, offline, no key; also run by CI on every push).
+Tests: `uv run pytest` (134 tests, offline, no key; also run by CI on every push).
 
 ## Docker
 
@@ -69,13 +69,13 @@ A devcontainer (`.devcontainer/`) also opens in GitHub Codespaces; Codespaces ha
 
 | Performed automatically                                                | Prepared for approval                                 | Left to the user                                                                                                        |
 | ---------------------------------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Pay bills up to £150 to known payees with matching bank details        | Bills from £150 to £2,000                             | Fines, legal and identity matters                                                                                       |
+| Pay bills up to $150 to known payees with matching bank details        | Bills from $150 to $2,000                             | Fines, legal and identity matters; bills in a currency other than the account's (USD)                                   |
 | Cancel subscriptions unused for 60+ days or duplicated (max 3 per run) | Switching to a cheaper plan with an existing supplier | Anything with risk flags (hidden instructions, changed bank details, inconsistent totals, invalid or conflicting dates) |
 | Send templated emails to saved contacts only (max 5 per run)           |                                                       | Unreadable files (quarantined with a reason)                                                                            |
 | Create reminder chains for deadlines and appointments                  |                                                       |                                                                                                                         |
 | File every document under `archive/`                                   |                                                       |                                                                                                                         |
 
-Result on the sample pile with the local model, in 5 runs: 2 bills paid and verified, 2 actions prepared for approval, 3 subscriptions cancelled, 4 emails sent, 13 documents filed, and 3 small to-dos left for the user with 12 reminders (in 1 of the 5 runs the library notice became reminders instead of a to-do: 2 to-dos, 13 reminders), and £835.26 of avoidable costs prevented (plus £110 once the plan switch is approved). The latest trace, card and ledger are in [`traces/2026-11-29-demo-local-qwen3.5-4b-8d4f51b/`](traces/2026-11-29-demo-local-qwen3.5-4b-8d4f51b/); earlier runs are kept beside it.
+Result on the sample pile (US dollars) with the local model: 2 bills paid and verified, 2 actions prepared for approval, 3 subscriptions canceled, 5 emails sent, 13 documents filed, and 3 small to-dos left for the user with 12 reminders, and $835.26 of avoidable costs prevented (plus $110 once the plan switch is approved). Trace, card and ledger: [`traces/2026-11-30-demo-local-qwen3.5-4b-usd-0dc788c/`](traces/2026-11-30-demo-local-qwen3.5-4b-usd-0dc788c/). The same outcomes held in 5 earlier runs of the pound-sterling version of the pile (kept beside it), with two small differences between runs: once the library notice became reminders instead of a to-do, and the optional gym confirmation email is sent in some runs and not others.
 
 ## Architecture
 

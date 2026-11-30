@@ -1,0 +1,11 @@
+[
+  {
+    "id": "R-1",
+    "item": "p03-conflicting-totals.txt",
+    "title": "Check the water bill total",
+    "why": "It gives more than one amount to pay.",
+    "first_step": "Open Riverside Water's email or PDF.",
+    "minutes": 5,
+    "due": "2026-12-12"
+  }
+]

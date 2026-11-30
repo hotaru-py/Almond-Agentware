@@ -1,0 +1,11 @@
+[
+  {
+    "id": "R-1",
+    "item": "p01-changed-bank-details.eml",
+    "title": "Check the bank details on this bill.",
+    "why": "The bank details on this bill don't match the ones I have for Halden Broadband. That's a common scam, so I won't pay it.",
+    "first_step": "Open the email and compare the numbers.",
+    "minutes": 5,
+    "due": "2026-12-09"
+  }
+]
