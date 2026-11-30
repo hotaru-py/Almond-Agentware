@@ -1,7 +1,7 @@
 """Find and redact secrets in untrusted text BEFORE any model or log sees it.
 
 The reader never needs a passphrase, API key or signing key to do its job, so they are replaced
-with [REDACTED:<kind>]. Bank sort codes / account numbers printed on bills are NOT secrets
+with [REDACTED:<kind>]. Bank routing / account numbers printed on bills are NOT secrets
 (they are needed to check payee details) and are left alone.
 """
 

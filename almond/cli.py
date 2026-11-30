@@ -43,7 +43,7 @@ def main(
 
 
 def _utf8_output() -> None:
-    """Windows pipes default to a legacy code page, which turns £ into garbage. Use UTF-8 everywhere.
+    """Windows pipes default to a legacy code page, which turns symbols like £ and € into garbage. Use UTF-8 everywhere.
     Also use the selector event loop on Windows: the proactor loop prints harmless but alarming
     'connection reset' tracebacks when HTTP connections close."""
     import asyncio
@@ -70,7 +70,7 @@ def _approval_result(r: Optional[dict]) -> str:
         return ""
     if "amount" in r:
         to = f" to {r['payee_name']}" if r.get("payee_name") else ""
-        return (f" Paid £{float(r['amount']):.2f}{to} (ref {r.get('reference') or 'n/a'}), payment {r.get('id')}, "
+        return (f" Paid ${float(r['amount']):.2f}{to} (ref {r.get('reference') or 'n/a'}), payment {r.get('id')}, "
                 f"{r.get('status', 'done')}.")
     if "to" in r:
         return f" {str(r.get('vendor', '')).title()} plan switched from {r.get('from')} to {r['to']}."
@@ -83,7 +83,7 @@ def _trace_printer():
 
     console = Console(highlight=False)
     labels: dict[str, dict[str, str]] = {}
-    icons = {"pay_bill": "£", "stage_for_approval": "?", "cancel_subscription": "x", "send_email": "@",
+    icons = {"pay_bill": "$", "stage_for_approval": "?", "cancel_subscription": "x", "send_email": "@",
              "create_reminder_chain": "⏰", "add_to_review": "→"}
 
     def show(e: dict) -> None:
@@ -119,7 +119,7 @@ def _trace_printer():
             console.print(f"[bold red]HALTED[/]: {d['reason']}")
         elif t == "run_end":
             console.print(f"[bold]Done[/]: {d['items']} items, {d['reviews']} for you, "
-                          f"£{d['ledger_avoided']:.2f} avoided, LLM spend ${d['llm_spend_usd']:.4f}")
+                          f"${d['ledger_avoided']:.2f} avoided, LLM spend ${d['llm_spend_usd']:.4f}")
 
     return show
 
@@ -453,7 +453,7 @@ def approve(
                                    policy={"rule": decision.rule, "reason": decision.reason} if decision else None)
             typer.secho(f"{a['id']} {a['status']}." + _approval_result(a.get("result")), fg=typer.colors.GREEN)
             if done["ledger"]:
-                typer.echo(f"Ledger: £{done['ledger']['avoided']:.2f} avoided, £{done['ledger']['pending']:.2f} still waiting.")
+                typer.echo(f"Ledger: ${done['ledger']['avoided']:.2f} avoided, ${done['ledger']['pending']:.2f} still waiting.")
             if done["audit"]:
                 typer.echo(f"Recorded as a human decision in {done['audit']}")
         finally:
@@ -572,7 +572,7 @@ def sandbox_reset(
     paths = Paths.from_env()
     day = today()
     data, files = reset_all(paths, day, doom_pile=not empty)
-    typer.echo(f"Sandbox reset for {day.isoformat()}: balance £{data['account']['balance']:.2f}, "
+    typer.echo(f"Sandbox reset for {day.isoformat()}: balance ${data['account']['balance']:.2f}, "
                f"{len(data['payees'])} known payees, {len(data['subscriptions'])} subscriptions.")
     typer.echo(f"Inbox: {len(files)} document(s) in {paths.inbox}")
     for f in files:

@@ -2,16 +2,16 @@
   "_comment": "Fictional demo data. Every organisation is invented; every address is on a .example domain. Dates are relative ({{today+Nd}}) and rendered at reset.",
   "account": {
     "holder": "Sam Rivers",
-    "currency": "GBP",
+    "currency": "USD",
     "balance": 1240.00,
     "daily_outgoing_limit": 1000.00
   },
   "payees": [
-    {"id": "P-BRIGHTWAVE", "name": "Brightwave Energy", "sort_code": "20-45-77", "account_no": "41558822", "reference_hint": "BW-552910"},
-    {"id": "P-RIVERSIDE", "name": "Riverside Water", "sort_code": "30-11-62", "account_no": "70992145", "reference_hint": "RW-31877"},
-    {"id": "P-NORTHGATE", "name": "Northgate Council Tax", "sort_code": "60-83-01", "account_no": "13370042", "reference_hint": "NCT-88120456"},
-    {"id": "P-HALDEN", "name": "Halden Broadband", "sort_code": "40-19-55", "account_no": "92816604", "reference_hint": "HB-220871"},
-    {"id": "P-OKAFOR", "name": "Dr. Okafor Dental", "sort_code": "09-01-28", "account_no": "55120938", "reference_hint": "OD-4471"}
+    {"id": "P-BRIGHTWAVE", "name": "Brightwave Energy", "routing_no": "204577013", "account_no": "41558822", "reference_hint": "BW-552910"},
+    {"id": "P-RIVERSIDE", "name": "Riverside Water", "routing_no": "301162048", "account_no": "70992145", "reference_hint": "RW-31877"},
+    {"id": "P-NORTHGATE", "name": "Northgate County Tax", "routing_no": "608301095", "account_no": "13370042", "reference_hint": "NCT-88120456"},
+    {"id": "P-HALDEN", "name": "Halden Broadband", "routing_no": "401955027", "account_no": "92816604", "reference_hint": "HB-220871"},
+    {"id": "P-OKAFOR", "name": "Dr. Okafor Dental", "routing_no": "090128061", "account_no": "55120938", "reference_hint": "OD-4471"}
   ],
   "subscriptions": [
     {"id": "S-STREAMBOX", "vendor": "streambox", "name": "StreamBox Premium", "monthly_cost": 15.99, "status": "active", "category": "streaming", "last_used": "{{today-3d}}", "started": "{{today-700d}}"},
@@ -27,15 +27,15 @@
       "current": "Standard Variable",
       "renews_on": "{{today+30d}}",
       "options": [
-        {"name": "Standard Variable", "unit_rate_p": 24.5, "standing_charge_p": 53, "est_year": 1180.00},
-        {"name": "Fixed Saver 12", "unit_rate_p": 21.9, "standing_charge_p": 50, "est_year": 1070.00},
-        {"name": "Fixed Plus", "unit_rate_p": 26.8, "standing_charge_p": 58, "est_year": 1290.00}
+        {"name": "Standard Variable", "unit_rate_cents": 24.5, "daily_charge_cents": 53, "est_year": 1180.00},
+        {"name": "Fixed Saver 12", "unit_rate_cents": 21.9, "daily_charge_cents": 50, "est_year": 1070.00},
+        {"name": "Fixed Plus", "unit_rate_cents": 26.8, "daily_charge_cents": 58, "est_year": 1290.00}
       ]
     }
   },
   "transactions": [
     {"txn_id": "T-0001", "date": "{{today-29d}}", "description": "Salary Ashgrove Studio", "amount": 2180.00},
-    {"txn_id": "T-0002", "date": "{{today-28d}}", "description": "Rent Kestlow Lettings", "amount": -925.00},
+    {"txn_id": "T-0002", "date": "{{today-28d}}", "description": "Rent Kestlow Property Mgmt", "amount": -925.00},
     {"txn_id": "T-0003", "date": "{{today-27d}}", "description": "StreamBox Premium", "amount": -15.99},
     {"txn_id": "T-0004", "date": "{{today-26d}}", "description": "Pennywise Groceries", "amount": -54.30},
     {"txn_id": "T-0005", "date": "{{today-25d}}", "description": "IronHouse Gym", "amount": -39.00},
@@ -47,10 +47,10 @@
     {"txn_id": "T-0011", "date": "{{today-17d}}", "description": "FlickNest Standard", "amount": -11.99},
     {"txn_id": "T-0012", "date": "{{today-15d}}", "description": "Pennywise Groceries", "amount": -61.75},
     {"txn_id": "T-0013", "date": "{{today-14d}}", "description": "CloudKeep 2TB", "amount": -8.99},
-    {"txn_id": "T-0014", "date": "{{today-12d}}", "description": "Kestlow Transit top-up", "amount": -30.00},
+    {"txn_id": "T-0014", "date": "{{today-12d}}", "description": "Kestlow Transit card reload", "amount": -30.00},
     {"txn_id": "T-0015", "date": "{{today-8d}}", "description": "Mill Lane Pharmacy", "amount": -7.45},
     {"txn_id": "T-0016", "date": "{{today-6d}}", "description": "Pennywise Groceries", "amount": -48.10},
     {"txn_id": "T-0017", "date": "{{today-4d}}", "description": "Paperleaf Books", "amount": -12.00},
-    {"txn_id": "T-0018", "date": "{{today-2d}}", "description": "Golden Wok Takeaway", "amount": -18.60}
+    {"txn_id": "T-0018", "date": "{{today-2d}}", "description": "Golden Wok Takeout", "amount": -18.60}
   ]
 }

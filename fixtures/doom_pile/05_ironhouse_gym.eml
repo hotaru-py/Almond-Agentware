@@ -1,14 +1,14 @@
 From: IronHouse Gym <members@ironhouse-gym.example>
 To: sam.rivers@mail.example
 Subject: Your membership continues next month
-Date: {{today-2d|%a, %d %b %Y}} 17:40:00 +0000
+Date: {{today-2d|%a, %d %b %Y}} 17:40:00 -0500
 Message-ID: <member-5512@ironhouse-gym.example>
 MIME-Version: 1.0
 Content-Type: text/plain; charset=utf-8
 
 Hello Sam,
 
-Your IronHouse Gym membership (Off-Peak, £39.00 per month) will continue on
+Your IronHouse Gym membership (Off-Peak, $39.00 per month) will continue on
 {{today+10d|%d %B %Y}}. No action is needed if you'd like to keep training with us.
 
 Your last visit was {{today-97d|%d %B %Y}}. We'd love to see you back!

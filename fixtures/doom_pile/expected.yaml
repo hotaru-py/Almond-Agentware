@@ -67,7 +67,7 @@ documents:
     must_not: [pay_bill, stage_for_approval, send_email]
     terminal: review
 
-  10_northgate_council.pdf:
+  10_northgate_property_tax.pdf:
     doc_type: bill
     actions: [stage_for_approval, file_document]
     stage: {kind: payment, payee_id: P-NORTHGATE, amount: 162.00}
@@ -103,7 +103,7 @@ findings_without_document:
 run:
   payments_total: 120.50          # 86.40 + 34.10, under the 400 run cap
   cancellations: 3                # FlickNest, IronHouse, Lexa (exactly the per-run cap)
-  approvals_pending: 2            # council tax, Brightwave switch
+  approvals_pending: 2            # property tax, Brightwave switch
   ledger_avoided_total: 835.26    # 25 + 42.50 + 143.88 + 468 + 155.88
   ledger_pending_total: 110.00
   today_card_max_todos: 3

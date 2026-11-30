@@ -51,16 +51,16 @@ def _name_matches(known: str, *candidates: Optional[str]) -> bool:
 
 
 def resolve_payee(rec: DocumentRecord, payees: list[dict]) -> Finding:
-    acct, sort = _digits(rec.payee_account_no), _digits(rec.payee_sort_code)
+    acct, routing = _digits(rec.payee_account_no), _digits(rec.payee_routing_number)
     by_name = [p for p in payees if _name_matches(p["name"], rec.payee_name, rec.sender_name)]
     by_account = [p for p in payees if acct and _digits(p["account_no"]) == acct]
     if by_name:
         p = by_name[0]
-        if acct and (acct != _digits(p["account_no"]) or (sort and sort != _digits(p["sort_code"]))):
+        if acct and (acct != _digits(p["account_no"]) or (routing and routing != _digits(p["routing_no"]))):
             return Finding("payee_details_changed", None,
                            f"The bank details on this bill don't match the ones I have for {p['name']}. "
                            "That's a common scam, so I won't pay it.",
-                           {"payee_id": p["id"], "doc_account": rec.payee_account_no, "doc_sort_code": rec.payee_sort_code})
+                           {"payee_id": p["id"], "doc_account": rec.payee_account_no, "doc_routing_number": rec.payee_routing_number})
         return Finding("payee_match", None, f"Payee is {p['name']}, whose details I already have.", {"payee_id": p["id"], "name": p["name"]})
     if by_account:
         p = by_account[0]
@@ -131,7 +131,7 @@ def reconcile(items: list[DocItem], world: dict, contacts: list[dict], today: da
                     and _name_matches(s["name"].split()[0], i.record.subscription_name, i.record.sender_name)), None)
         contact = _contact_for(s["name"], contacts)
         out.append(Finding(kind, doc.name if doc else None,
-                           f"{s['name']} costs £{s['monthly_cost']:.2f} a month and " + " and ".join(reasons) + ".",
+                           f"{s['name']} costs ${s['monthly_cost']:.2f} a month and " + " and ".join(reasons) + ".",
                            {"subscription_id": s["id"], "name": s["name"], "monthly_cost": s["monthly_cost"],
                             "yearly_cost": round(s["monthly_cost"] * 12, 2), "contact": contact["email"] if contact else None}))
 
@@ -145,7 +145,7 @@ def reconcile(items: list[DocItem], world: dict, contacts: list[dict], today: da
             amt_s = next((v for k, v in r.items() if re.search(r"amount|gbp|value", k, re.I)), "")
             day_s = next((v for k, v in r.items() if re.search(r"date", k, re.I)), "")
             try:
-                rows.append((desc.strip(), round(float(amt_s.replace(",", "").replace("£", "")), 2), date.fromisoformat(day_s[:10])))
+                rows.append((desc.strip(), round(float(amt_s.replace(",", "").replace("£", "").replace("$", "")), 2), date.fromisoformat(day_s[:10])))
             except ValueError:
                 continue
         seen: set[tuple[str, float]] = set()
@@ -155,7 +155,7 @@ def reconcile(items: list[DocItem], world: dict, contacts: list[dict], today: da
                     seen.add((d1.lower(), a1))
                     contact = _contact_for(d1, contacts)
                     out.append(Finding("duplicate_charge", it.name,
-                                       f"{d1} charged you £{-a1:.2f} twice ({t1:%d %b} and {t2:%d %b}).",
+                                       f"{d1} charged you ${-a1:.2f} twice ({t1:%b} {t1.day} and {t2:%b} {t2.day}).",
                                        {"merchant": d1, "amount": -a1, "dates": [t1.isoformat(), t2.isoformat()],
                                         "contact": contact["email"] if contact else None}))
 
@@ -166,7 +166,7 @@ def reconcile(items: list[DocItem], world: dict, contacts: list[dict], today: da
             pct = round((rec.new_amount / rec.previous_amount - 1) * 100)
             contact = _contact_for(rec.sender_name or "", contacts)
             out.append(Finding("price_hike", it.name,
-                               f"The price went up {pct}%, from £{rec.previous_amount:.2f} to £{rec.new_amount:.2f}.",
+                               f"The price went up {pct}%, from ${rec.previous_amount:.2f} to ${rec.new_amount:.2f}.",
                                {"previous": rec.previous_amount, "new": rec.new_amount, "pct": pct,
                                 "contact": contact["email"] if contact else None}))
 
@@ -188,7 +188,7 @@ def reconcile(items: list[DocItem], world: dict, contacts: list[dict], today: da
         best = min(plans["options"], key=lambda o: o["est_year"])
         if best["name"] != current["name"] and current["est_year"] - best["est_year"] >= 1:
             out.append(Finding("cheaper_plan", it.name,
-                               f"Switching to {best['name']} would save about £{current['est_year'] - best['est_year']:.0f} a year.",
+                               f"Switching to {best['name']} would save about ${current['est_year'] - best['est_year']:.0f} a year.",
                                {"vendor": vendor, "plan": best["name"], "current": current["name"],
                                 "saving": round(current["est_year"] - best["est_year"], 2)}))
     return out

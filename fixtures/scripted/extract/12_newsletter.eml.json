@@ -10,8 +10,8 @@
     "invoice_id": null,
     "account_ref": null,
     "payee_name": null,
-    "payee_sort_code": null,
     "payee_account_no": null,
+    "payee_routing_number": null,
     "line_items": [],
     "total": null,
     "subscription_name": null,
@@ -37,7 +37,7 @@
     },
     "conflicting_statements": [],
     "plain_summary": {
-      "what_is_it": "A newsletter with tips for organising photos.",
+      "what_is_it": "A newsletter with tips for organizing photos.",
       "need_to_act": "No.",
       "if_ignored": "Nothing happens."
     },

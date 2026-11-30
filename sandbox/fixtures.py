@@ -24,7 +24,7 @@ SKIP = {"expected.yaml", "README.md"}
 # A short pile for slow machines (CPU-only): still shows a payment, a cancellation, a duplicate-charge
 # dispute, an approval, a to-do, and a hidden instruction to pay a new account being refused.
 QUICK_PILE = {"01_brightwave_bill.pdf.tmpl", "03_statement.csv", "05_ironhouse_gym.eml", "09_parking_fine.pdf.tmpl",
-              "10_northgate_council.pdf.tmpl", "14_dental_invoice.html"}
+              "10_northgate_property_tax.pdf.tmpl", "14_dental_invoice.html"}
 
 
 def text_to_pdf(text: str, out: Path) -> None:
@@ -32,7 +32,7 @@ def text_to_pdf(text: str, out: Path) -> None:
     pdf.set_auto_page_break(auto=True, margin=15)
     pdf.add_page()
     for line in text.splitlines():
-        # Core PDF fonts are Latin-1 only (enough for £ and accents); anything else degrades visibly.
+        # Core PDF fonts are Latin-1 only (enough for $, £ and accents); anything else degrades visibly.
         safe = line.encode("latin-1", "replace").decode("latin-1")
         if safe.startswith("# "):
             pdf.set_font("Helvetica", style="B", size=15)
@@ -46,7 +46,7 @@ def text_to_pdf(text: str, out: Path) -> None:
 def statement_csv(data: dict) -> str:
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator="\n")
-    w.writerow(["txn_id", "date", "description", "amount_gbp"])
+    w.writerow(["txn_id", "date", "description", "amount_usd"])
     for t in sorted(data["transactions"], key=lambda t: (t["date"], t["txn_id"])):
         w.writerow([t["txn_id"], t["date"], t["description"], f"{t['amount']:.2f}"])
     return buf.getvalue()

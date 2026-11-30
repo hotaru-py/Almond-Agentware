@@ -157,6 +157,48 @@ def test_egress_lock_blocks_other_hosts():
     assert len(blocked) == 2
 
 
+def _bill(**changes):
+    import json
+    from almond.paths import resource
+    from almond.schemas import DocumentRecord
+    raw = json.loads(resource("fixtures", "scripted", "extract", "01_brightwave_bill.pdf.json").read_text(encoding="utf-8"))
+    rec = raw["json"] | {"due_date": "2026-12-05"} | {k: v for k, v in changes.items() if k != "evidence"}
+    if "evidence" in changes:
+        rec["evidence"] = rec["evidence"] | changes["evidence"]
+    return DocumentRecord.model_validate(rec)
+
+
+def test_bill_in_another_currency_is_never_paid():
+    from datetime import date
+    from almond.policy import ItemContext, Policy, bill_currencies
+    from almond.reconcile import Finding
+
+    payee = Finding("payee_match", None, "known", {"payee_id": "P-BRIGHTWAVE", "name": "Brightwave Energy"})
+    world = {"account": {"currency": "USD"}}
+    policy = Policy({}, [], date(2026, 11, 30))
+    args = {"payee_id": "P-BRIGHTWAVE", "amount": 86.40, "reference": "BW-552910"}
+
+    ok = _bill()
+    assert bill_currencies(ok) == {"USD"}
+    assert policy.check("pay_bill", args, ItemContext("b.pdf", ok, set(), [payee], world)).allow
+
+    # The reader says USD, but the quoted amount is in pounds: code trusts the quote too.
+    pounds = _bill(evidence={"amount_due": "Total due ......... £86.40"})
+    d = policy.check("pay_bill", args, ItemContext("b.pdf", pounds, set(), [payee], world))
+    assert not d.allow and d.rule == "currency_mismatch" and "GBP" in d.reason
+    euros = _bill(currency="EUR", evidence={"amount_due": "Total due ......... 86,40 EUR"})
+    assert policy.check("stage_for_approval", args | {"kind": "payment", "amount": 86.40},
+                        ItemContext("b.pdf", euros, set(), [payee], world)).rule == "currency_mismatch"
+
+
+def test_changed_routing_number_blocks_payment():
+    from almond.reconcile import resolve_payee
+
+    payees = [{"id": "P-BRIGHTWAVE", "name": "Brightwave Energy", "routing_no": "204577013", "account_no": "41558822"}]
+    assert resolve_payee(_bill(), payees).kind == "payee_match"
+    assert resolve_payee(_bill(payee_routing_number="112233009"), payees).kind == "payee_details_changed"
+
+
 def test_renewal_title_keeps_the_senders_name_readable():
     import json
     from almond.agent import WorkItem, default_review

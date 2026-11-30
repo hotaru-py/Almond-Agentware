@@ -35,7 +35,7 @@ emails:
   allowed_templates: [dispute_duplicate, request_quote, confirm_appointment, cancel_confirmation]
   max_body_chars: 1200
   no_attachments: true
-  block_patterns: [card_number, sort_code_account, iban, password, passphrase, api_key, pin]
+  block_patterns: [card_number, bank_account, iban, password, passphrase, api_key, pin]
 
 calendar:
   max_events_per_run: 30

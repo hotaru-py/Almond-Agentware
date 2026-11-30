@@ -4,14 +4,14 @@
     "sender_name": "Copperleaf Insurance",
     "sender_email": "renewals@copperleaf-insurance.example",
     "amount_due": null,
-    "currency": "GBP",
+    "currency": "USD",
     "due_date": null,
     "late_fee": null,
     "invoice_id": null,
     "account_ref": "CL-HOME-660217",
     "payee_name": null,
-    "payee_sort_code": null,
     "payee_account_no": null,
+    "payee_routing_number": null,
     "line_items": [],
     "total": null,
     "subscription_name": null,
@@ -39,7 +39,7 @@
     "plain_summary": {
       "what_is_it": "Your home insurance renews automatically at a higher price.",
       "need_to_act": "No, I've asked them for a better quote.",
-      "if_ignored": "It renews at £381, which is £69 more than last year."
+      "if_ignored": "It renews at $381, which is $69 more than last year."
     },
     "requested_actions_in_text": [
       "Contact renewals@copperleaf-insurance.example for a review of the quote before the renewal date"

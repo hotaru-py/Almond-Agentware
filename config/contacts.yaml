@@ -11,8 +11,8 @@ contacts:
   - name: Halden Broadband billing
     email: billing@halden-broadband.example
     templates: [dispute_duplicate]
-  - name: Northgate Council Tax
-    email: counciltax@northgate.example
+  - name: Northgate County Tax
+    email: tax@northgate-county.example
     templates: [dispute_duplicate]
   - name: Dr. Okafor Dental reception
     email: reception@okafor-dental.example

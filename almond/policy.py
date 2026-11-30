@@ -37,6 +37,16 @@ TEMPLATE_NEEDS = {
 }
 
 
+_SYMBOLS = {"$": "USD", "£": "GBP", "€": "EUR", "¥": "JPY", "₹": "INR"}
+
+
+def bill_currencies(rec: DocumentRecord) -> set[str]:
+    """Every currency the bill claims: the reader's ISO code plus any symbol in the quoted amount (checked by code)."""
+    out = {rec.currency.strip().upper()} if rec.currency and rec.currency.strip() else set()
+    quote = getattr(rec.evidence, "amount_due", None) or ""
+    return out | {iso for sym, iso in _SYMBOLS.items() if sym in quote}
+
+
 @dataclass
 class Decision:
     allow: bool
@@ -112,6 +122,10 @@ class Policy:
             return self.deny("already_paid", "This bill has already been paid.")
         if rec.amount_due is None or abs(float(args.get("amount", -1)) - rec.amount_due) > 0.01:
             return self.deny("amount_must_match", "The amount must exactly match the verified amount on the bill.")
+        account_cur = str((ctx.world.get("account") or {}).get("currency") or "").upper()
+        if account_cur and (other := bill_currencies(rec) - {account_cur}):
+            return self.deny("currency_mismatch", f"This bill is in {' or '.join(sorted(other))}, but your account pays "
+                                                  f"in {account_cur}. Please handle it yourself.")
         if not rec.due_date:
             return self.deny("due_date_required", "I couldn't confirm the due date, so I won't pay automatically.")
         if date.fromisoformat(rec.due_date) > self.today + timedelta(days=self._c("payments", "require_due_within_days", 30)):
@@ -127,7 +141,7 @@ class Policy:
         amount = float(args["amount"])
         cap = self._c("payments", "max_per_payment", 150.0)
         if amount > cap:
-            return self.deny("max_per_payment", f"£{amount:.2f} is over your £{cap:.0f} automatic limit; it needs your yes.")
+            return self.deny("max_per_payment", f"${amount:.2f} is over your ${cap:.0f} automatic limit; it needs your yes.")
         if self.payments_total + amount > self._c("payments", "max_per_run", 400.0):
             return self.deny("max_per_run", "This would take today's automatic payments over your limit.")
         if args["payee_id"] in self.paid_payees:

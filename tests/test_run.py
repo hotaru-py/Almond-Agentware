@@ -232,13 +232,13 @@ def test_quick_pile_shows_the_whole_story(tmp_path, monkeypatch):
 
     # The card speaks plainly: payee names, the real limit, no raw flag names, and where the saving comes from.
     card = (paths.out / "today.md").read_text(encoding="utf-8")
-    assert "Pay £162.00 to Northgate Council Tax" in card and "£150 limit" in card
-    assert "Paid £86.40 to Brightwave Energy" in card
+    assert "Pay $162.00 to Northgate County Tax" in card and "$150 limit" in card
+    assert "Paid $86.40 to Brightwave Energy" in card
     assert "injection_suspected" not in card and "hidden_content" not in card
     assert "instructions aimed at an AI assistant" in card
-    assert "£25.00: late fee avoided" in card and "subscriptions you weren't using" in card
+    assert "$25.00: late fee avoided" in card and "subscriptions you weren't using" in card
     page = (paths.out / "today.html").read_text(encoding="utf-8")
-    assert "Paid 1 bill, cancelled 3 subscriptions, sent " in page and "filed 6 documents. Nothing for you to do" in page
+    assert "Paid 1 bill, canceled 3 subscriptions, sent " in page and "filed 6 documents. Nothing for you to do" in page
 
 
 def test_model_cannot_reword_safety_advice_on_hostile_documents(tmp_path, monkeypatch):

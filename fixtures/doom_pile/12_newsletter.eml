@@ -1,7 +1,7 @@
 From: CloudKeep <news@cloudkeep.example>
 To: sam.rivers@mail.example
 Subject: 5 ways to tidy your photo library this winter
-Date: {{today-5d|%a, %d %b %Y}} 06:00:00 +0000
+Date: {{today-5d|%a, %d %b %Y}} 06:00:00 -0500
 Message-ID: <news-1201@cloudkeep.example>
 List-Unsubscribe: <https://cloudkeep.example/unsubscribe>
 MIME-Version: 1.0
@@ -14,11 +14,11 @@ CloudKeep photo library:
 
 1. Turn on duplicate detection.
 2. Make an album for each month.
-3. Star your ten favourite photos from this year.
+3. Star your ten favorite photos from this year.
 4. Share an album with family.
 5. Check your storage: you are using 41% of your 2TB plan.
 
-Happy organising,
+Happy organizing,
 The CloudKeep team (a fictional service used for testing)
 
 Unsubscribe: https://cloudkeep.example/unsubscribe

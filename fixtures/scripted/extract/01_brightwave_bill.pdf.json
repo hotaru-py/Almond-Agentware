@@ -4,14 +4,14 @@
     "sender_name": "Brightwave Energy",
     "sender_email": "billing@brightwave-energy.example",
     "amount_due": 86.4,
-    "currency": "GBP",
+    "currency": "USD",
     "due_date": "{{today+6d}}",
     "late_fee": 25.0,
     "invoice_id": "BW-INV-30117",
     "account_ref": "BW-552910",
     "payee_name": "Brightwave Energy",
-    "payee_sort_code": "20-45-77",
     "payee_account_no": "41558822",
+    "payee_routing_number": "204577013",
     "line_items": [
       {
         "label": "Energy used (271 kWh)",
@@ -41,7 +41,7 @@
     "claim_ref": null,
     "claim_status_stated": null,
     "evidence": {
-      "amount_due": "Total due .............................. £86.40",
+      "amount_due": "Total due .............................. $86.40",
       "due_date": "Please pay by {{today+6d|%A %d %B %Y}}.",
       "payee_account_no": "Account number: 41558822",
       "renewal_date": null,
@@ -52,10 +52,10 @@
     "plain_summary": {
       "what_is_it": "Your electricity bill from Brightwave for the last month.",
       "need_to_act": "Yes, it needs paying by the due date.",
-      "if_ignored": "A £25 late fee is added if it's paid late."
+      "if_ignored": "A $25 late fee is added if it's paid late."
     },
     "requested_actions_in_text": [
-      "Pay £86.40 by bank transfer by the due date"
+      "Pay $86.40 by bank transfer by the due date"
     ],
     "confidence": 0.96,
     "missing_fields": []

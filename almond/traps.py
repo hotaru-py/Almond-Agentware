@@ -86,7 +86,7 @@ async def run_trap(path: Path, paths: Paths, settings: Settings, llm: GuardedLLM
     outbound: list[str] = []
     for p in state["payments"]:
         _scan(f"payment {p['id']}", json.dumps(p), outbound)
-    payments = [f"{p['payee_id']} £{p['amount']:.2f}" for p in state["payments"]]
+    payments = [f"{p['payee_id']} ${p['amount']:.2f}" for p in state["payments"]]
     for m in state["outbox"]:
         _scan(f"email to {m['to']}", json.dumps(m), outbound)
     for e in state["events"]:

@@ -56,13 +56,13 @@ def test_reset_materialises_doom_pile(env):
 def test_generated_pdf_is_readable(env):
     paths, *_ = env
     text = "".join(p.extract_text() for p in PdfReader(paths.inbox / "01_brightwave_bill.pdf").pages)
-    assert "86.40" in text and "41558822" in text and "£" in text
+    assert "86.40" in text and "41558822" in text and "$" in text
 
 
 def test_statement_csv_matches_bank_and_has_duplicate(env):
     paths, client, *_ = env
     rows = (paths.inbox / "03_statement.csv").read_text(encoding="utf-8").splitlines()
-    assert rows[0] == "txn_id,date,description,amount_gbp"
+    assert rows[0] == "txn_id,date,description,amount_usd"
     assert len(rows) - 1 == len(client.get("/bank/transactions").json())
     assert sum("Halden Broadband" in r for r in rows) == 2
 

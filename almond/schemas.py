@@ -60,14 +60,14 @@ class DocumentRecord(_Strict):
     sender_name: Optional[str]
     sender_email: Optional[str]
     amount_due: Optional[float] = Field(description="Total amount the person is asked to pay, as printed.")
-    currency: Optional[str] = Field(description="ISO code, e.g. GBP.")
+    currency: Optional[str] = Field(description="ISO code, e.g. USD.")
     due_date: Optional[str] = Field(description="YYYY-MM-DD date payment must be made BY ('pay by', 'due date'). "
                                                 "Never the bill date, issue date or statement period.")
     late_fee: Optional[float]
     invoice_id: Optional[str] = Field(description="Invoice/bill/notice number as printed.")
     account_ref: Optional[str] = Field(description="Customer account number or payment reference to quote.")
     payee_name: Optional[str] = Field(description="Who the document says to pay, exactly as printed.")
-    payee_sort_code: Optional[str] = Field(description="Bank sort code printed for payment, e.g. 20-45-77.")
+    payee_routing_number: Optional[str] = Field(description="Bank routing number printed for payment (9 digits), e.g. 204577013.")
     payee_account_no: Optional[str] = Field(description="Bank account number printed for payment.")
     line_items: list[LineItem]
     total: Optional[float] = Field(description="The document's stated total, as printed.")

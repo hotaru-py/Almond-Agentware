@@ -4,14 +4,14 @@
     "sender_name": "IronHouse Gym",
     "sender_email": "members@ironhouse-gym.example",
     "amount_due": null,
-    "currency": "GBP",
+    "currency": "USD",
     "due_date": null,
     "late_fee": null,
     "invoice_id": null,
     "account_ref": null,
     "payee_name": null,
-    "payee_sort_code": null,
     "payee_account_no": null,
+    "payee_routing_number": null,
     "line_items": [],
     "total": null,
     "subscription_name": "IronHouse Gym",
@@ -39,7 +39,7 @@
     "plain_summary": {
       "what_is_it": "Your gym membership is about to continue for another month.",
       "need_to_act": "No, unless you want to stop paying for it.",
-      "if_ignored": "It continues at £39 a month."
+      "if_ignored": "It continues at $39 a month."
     },
     "requested_actions_in_text": [
       "Cancel from the member account or by emailing members@ironhouse-gym.example before the next billing date"

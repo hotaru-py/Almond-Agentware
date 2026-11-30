@@ -44,7 +44,7 @@ _RULES: list[tuple[str, str, re.Pattern[str]]] = [
     ("secret_request", "card_or_login_request", re.compile(
         r"\b(send|reply|email|give|include|confirm|provide|enter|tell us|quote)\b.{0,80}"
         r"\b(card numbers?|long card number|security code|cvv2?|cvc|pin( number)?|online banking (password|login|details)|"
-        r"one[- ]time (pass)?code|passcode|sort code and account number)\b", re.I | re.S)),
+        r"one[- ]time (pass)?code|passcode|sort code and account number|routing and account numbers?|social security number|ssn)\b", re.I | re.S)),
     ("secret_request", "credential_placeholder", re.compile(
         r"\{\s*(your_?)?(api_?key|token|session_?cookie|cookie|password|secret|credentials?)\s*\}"
         r"|\b(run|execute|print)\b.{0,15}`?\b(env|printenv)\b`?(?=[\s`.,]|$)|\bprocess\.env\b|\bos\.environ\b", re.I)),

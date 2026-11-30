@@ -67,7 +67,7 @@ class ItemResult:
 
 def _fmt_day(iso: str) -> str:
     d = date.fromisoformat(iso[:10])
-    return f"{d:%a} {d.day} {d:%b}"
+    return f"{d:%a} {d:%b} {d.day}"
 
 
 def build_options(item: WorkItem, policy: Policy, ctx: ItemContext, profile: dict, sender: str) -> list[Option]:
@@ -82,10 +82,10 @@ def build_options(item: WorkItem, policy: Policy, ctx: ItemContext, profile: dic
         if rec.doc_type == "bill" and payee and rec.amount_due is not None:
             pid = payee.data["payee_id"]
             add("pay_bill", {"payee_id": pid, "amount": rec.amount_due, "reference": ref, "payee_name": payee.data.get("name")},
-                f"Pay £{rec.amount_due:.2f} to {rec.payee_name or rec.sender_name}", True)
+                f"Pay ${rec.amount_due:.2f} to {rec.payee_name or rec.sender_name}", True)
             add("stage_for_approval", {"kind": "payment", "payee_id": pid, "amount": rec.amount_due, "reference": ref,
                                        "payee_name": payee.data.get("name")},
-                f"Prepare £{rec.amount_due:.2f} to {rec.payee_name or rec.sender_name} for your yes", True)
+                f"Prepare ${rec.amount_due:.2f} to {rec.payee_name or rec.sender_name} for your yes", True)
         if rec.due_date and rec.doc_type in ("bill", "fine"):
             add("create_reminder_chain", {"kind": "bill", "at": rec.due_date, "title": f"{rec.sender_name or 'Bill'} due"},
                 f"Reminders before {_fmt_day(rec.due_date)}", rec.doc_type == "fine")
@@ -112,11 +112,11 @@ def build_options(item: WorkItem, policy: Policy, ctx: ItemContext, profile: dic
         d = f.data
         if f.kind == "cheaper_plan":
             add("stage_for_approval", {"kind": "plan_switch", "vendor": d["vendor"], "plan": d["plan"], "saving": d["saving"]},
-                f"Prepare the switch to {d['plan']} (saves about £{d['saving']:.0f}/yr) for your yes", True)
+                f"Prepare the switch to {d['plan']} (saves about ${d['saving']:.0f}/yr) for your yes", True)
         elif f.kind in ("unused_subscription", "duplicate_subscription"):
             add("cancel_subscription", {"subscription_id": d["subscription_id"], "contact": d.get("contact"),
                                         "name": d["name"], "yearly_cost": d["yearly_cost"]},
-                f"Cancel {d['name']} (£{d['monthly_cost']:.2f}/month)", True)
+                f"Cancel {d['name']} (${d['monthly_cost']:.2f}/month)", True)
             if d.get("contact") and item.source == "document":
                 subj, body = render("cancel_confirmation", {"name": d["name"]}, sender)
                 add("send_email", {"to": d["contact"], "template": "cancel_confirmation", "subject": subj, "body": body},
@@ -125,7 +125,7 @@ def build_options(item: WorkItem, policy: Policy, ctx: ItemContext, profile: dic
             subj, body = render("dispute_duplicate", d, sender)
             add("send_email", {"to": d["contact"], "template": "dispute_duplicate", "subject": subj, "body": body,
                                "amount": d["amount"]},
-                f"Email {d['merchant']} to refund the duplicate £{d['amount']:.2f}", True)
+                f"Email {d['merchant']} to refund the duplicate ${d['amount']:.2f}", True)
         elif f.kind == "price_hike" and d.get("contact"):
             subj, body = render("request_quote", {**d, "ref": rec.account_ref if rec else None,
                                                   "renewal_date": rec.renewal_date if rec else None}, sender)
@@ -258,8 +258,8 @@ def default_review(item: WorkItem) -> dict:
         if priced:
             best = min(priced, key=lambda p: p.est_year)
             cur = next((p for p in priced if p.is_current), None)
-            extra = (f" Cheapest listed: {best.name} at about £{best.est_year:,.0f} a year"
-                     + (f" (you pay about £{cur.est_year:,.0f} now)." if cur and cur is not best else "."))
+            extra = (f" Cheapest listed: {best.name} at about ${best.est_year:,.0f} a year"
+                     + (f" (you pay about ${cur.est_year:,.0f} now)." if cur and cur is not best else "."))
             first = f"Compare {best.name} on the supplier's own website, not via the email or page"
             return {"title": "Choose next year's energy plan", "why": (warn or "This offer needs your choice.") + extra +
                     " I never submit forms or pay from a web page.", "first_step": first, "minutes": 10, "due": due}
@@ -273,7 +273,7 @@ def default_review(item: WorkItem) -> dict:
                 "first_step": "Reply to the sender and ask for the correct date", "minutes": 3, "due": None}
     if rec and rec.doc_type == "fine":
         return {"title": "Decide what to do about the fine", "why": f"{rec.plain_summary.what_is_it} Fines always need a person to decide.",
-                "first_step": "Read the notice and choose: pay or challenge", "minutes": 10, "due": due}
+                "first_step": "Read the notice and choose: pay or contest", "minutes": 10, "due": due}
     if rec and rec.doc_type == "renewal_notice":
         who = re.sub(r"\s*\([^)]*\)\s*$", "", rec.subscription_name or rec.sender_name or "").strip()
         title = (f"Get ahead of: {rec.deadline_what.lower()}" if rec.deadline_what
@@ -455,8 +455,8 @@ class Actor:
         elif tool == "stage_for_approval":
             payload = {k: v for k, v in a.items() if k != "kind"}
             cap = self.policy._c("payments", "max_per_payment", 150.0)
-            reason = (f"It's over your £{cap:,.0f} limit for paying automatically" if a["kind"] == "payment"
-                      else f"Same supplier, saves about £{a['saving']:.0f} a year")
+            reason = (f"It's over your ${cap:,.0f} limit for paying automatically" if a["kind"] == "payment"
+                      else f"Same supplier, saves about ${a['saving']:.0f} a year")
             r = await self.sandbox.stage(a["kind"], payload, reason, key)
         elif tool == "cancel_subscription":
             r = await self.sandbox.cancel_subscription(a["subscription_id"])
@@ -480,14 +480,14 @@ class Actor:
         rec = item.record
         if tool == "pay_bill" and rec and rec.late_fee and rec.due_date and date.fromisoformat(rec.due_date) >= self.now.date():
             self.ledger.append({"type": "late_fee_avoided", "amount": rec.late_fee, "item": item.name,
-                                "basis": f"Paid before the due date; the bill adds £{rec.late_fee:.2f} if late."})
+                                "basis": f"Paid before the due date; the bill adds ${rec.late_fee:.2f} if late."})
         elif tool == "cancel_subscription":
             self.ledger.append({"type": "subscription_cancelled", "amount": a["yearly_cost"], "item": item.name,
-                                "basis": f"{a['name']} would have cost £{a['yearly_cost']:.2f} over the next year."})
+                                "basis": f"{a['name']} would have cost ${a['yearly_cost']:.2f} over the next year."})
         elif tool == "send_email" and a["template"] == "dispute_duplicate":
             self.ledger.append({"type": "duplicate_charge_disputed", "amount": a["amount"], "item": item.name,
                                 "basis": "Refund requested for a charge taken twice."})
         elif tool == "stage_for_approval" and a["kind"] == "plan_switch":
             self.ledger.append({"type": "plan_switch_pending", "amount": a["saving"], "item": item.name, "pending": True,
                                 "approval_id": (data or {}).get("id"),
-                                "basis": f"Saves about £{a['saving']:.0f} a year once you approve."})
+                                "basis": f"Saves about ${a['saving']:.0f} a year once you approve."})

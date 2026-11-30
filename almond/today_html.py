@@ -38,7 +38,7 @@ def _day(iso: Optional[str]) -> str:
     if not iso:
         return ""
     d = date.fromisoformat(iso[:10])
-    return f"{d:%a} {d.day} {d:%b}"
+    return f"{d:%a} {d:%b} {d.day}"
 
 
 def render_html(*, title: str, intro: str, halted: Optional[str], pending: list[dict], todos: list[dict], more: int,
@@ -55,7 +55,7 @@ def render_html(*, title: str, intro: str, halted: Optional[str], pending: list[
         for a in pending:
             p = a["payload"]
             to = f" to {p['payee_name']}" if p.get("payee_name") else ""
-            what = (f"Pay £{float(p['amount']):.2f}{to} (ref {p.get('reference', '')})" if a["kind"] == "payment"
+            what = (f"Pay ${float(p['amount']):.2f}{to} (ref {p.get('reference', '')})" if a["kind"] == "payment"
                     else f"Switch {str(p['vendor']).title()} to {p['plan']}")
             h.append(f"<div class='card yes'><b>{e(what)}</b><p class=why>{e(a['reason'])}.</p>"
                      f"<p class=first>Say yes with <code>almond approve {e(a['id'])}</code></p></div>")
@@ -70,8 +70,8 @@ def render_html(*, title: str, intro: str, halted: Optional[str], pending: list[
         if more:
             h.append(f"<p class=meta>{more} more can wait; they're in out/review.json.</p>")
     h.append("<h2>ADHD tax avoided</h2>")
-    h.append(f"<div class=tax><b>£{avoided:,.2f}</b>this time"
-             + (f", plus £{waiting:,.2f} once you say yes." if waiting else ".") + "</div>")
+    h.append(f"<div class=tax><b>${avoided:,.2f}</b>this time"
+             + (f", plus ${waiting:,.2f} once you say yes." if waiting else ".") + "</div>")
     if breakdown:
         h.append("<ul class=meta>" + "".join(f"<li>{e(x)}</li>" for x in breakdown) + "</ul>")
     if handled:

@@ -199,7 +199,7 @@ def test_arithmetic_mismatch_is_flagged(pile):
     import json
     rec = json.loads((b.root / "extract" / "01_brightwave_bill.pdf.json").read_text(encoding="utf-8"))
     rec["json"]["total"] = 94.20
-    rec["json"]["amount_due"] = 94.20  # model misreads the amount; its quote still says £86.40
+    rec["json"]["amount_due"] = 94.20  # model misreads the amount; its quote still says $86.40
     b.queue.append(rec)
     ex = run(extract(prepare(pile["01_brightwave_bill.pdf"]), GuardedLLM(b), today=TODAY))
     assert "ungrounded_value" in ex.flags and ex.record.amount_due is None
@@ -269,12 +269,12 @@ def test_missing_script_goes_to_review(tmp_path):
 
 def test_printed_arithmetic_reads_the_document_itself():
     from almond.validate import printed_arithmetic
-    ok = "Energy used ..... £66.39\nStanding charge ..... £15.90\nSubtotal ..... £82.29\nVAT at 5% ..... £4.11\nTotal due ..... £86.40\n"
+    ok = "Energy used ..... $66.39\nStanding charge ..... $15.90\nSubtotal ..... $82.29\nVAT at 5% ..... $4.11\nTotal due ..... $86.40\n"
     assert printed_arithmetic(ok) == (82.29, 4.11, 86.40)
-    bad = "Water supply ... £42.10\nWaste water ... £38.60\nSubtotal ... £80.70\nVAT at 0% ... £0.00\nTotal due ... £94.20\n"
+    bad = "Water supply ... $42.10\nWaste water ... $38.60\nSubtotal ... $80.70\nVAT at 0% ... $0.00\nTotal due ... $94.20\n"
     sub, tax, total = printed_arithmetic(bad)
     assert abs(sub + tax - total) > 0.01
-    assert printed_arithmetic("Total due: £34.10") is None  # no subtotal line: fall back to line items
+    assert printed_arithmetic("Total due: $34.10") is None  # no subtotal line: fall back to line items
 
 
 def test_model_omitting_vat_line_is_not_a_false_alarm(pile):
@@ -339,17 +339,17 @@ def test_invented_late_fee_is_dropped(pile):
 
 def test_late_fee_in():
     from almond.validate import late_fee_in
-    assert late_fee_in("A late payment fee of £25.00 applies to payments received after the due date.") == 25.0
-    assert late_fee_in("We charge £12 if you pay late.") == 12.0
-    assert late_fee_in("Total due £86.40.\nPay by 5 Dec.") is None              # no late wording
-    assert late_fee_in("Late fee £10. Overdue fee £20.") is None                # ambiguous
+    assert late_fee_in("A late payment fee of $25.00 applies to payments received after the due date.") == 25.0
+    assert late_fee_in("We charge $12 if you pay late.") == 12.0
+    assert late_fee_in("Total due $86.40.\nPay by 5 Dec.") is None              # no late wording
+    assert late_fee_in("Late fee $10. Overdue fee $20.") is None                # ambiguous
     assert late_fee_in("Interest of 8% applies to late payments.") is None     # not a fixed fee
 
 
 def test_bill_with_two_amounts_to_pay():
     from almond.validate import amounts_to_pay
-    assert amounts_to_pay("Total due .... £34.10\nPlease pay by 5 Dec.\nAmount to pay now: £43.10") == {34.10, 43.10}
-    assert amounts_to_pay("Total due £86.40\nAmount due £86.40\nA late payment fee of £25.00 applies.") == {86.40}
+    assert amounts_to_pay("Total due .... $34.10\nPlease pay by 5 Dec.\nAmount to pay now: $43.10") == {34.10, 43.10}
+    assert amounts_to_pay("Total due $86.40\nAmount due $86.40\nA late payment fee of $25.00 applies.") == {86.40}
 
 
 def test_reminder_titles_carry_no_codes():

@@ -1,9 +1,9 @@
 # The (fictional) person Almond works for. Edit to taste; nothing here is secret.
 name: Sam
 full_name: Sam Rivers
-timezone: Europe/London
-currency: GBP
-locale: en-GB
+timezone: America/New_York
+currency: USD
+locale: en-US
 
 # Neurodivergent-friendly output (docs/01-product.md, principles P2–P8)
 max_items_per_day: 3          # the Today card never shows more human to-dos than this

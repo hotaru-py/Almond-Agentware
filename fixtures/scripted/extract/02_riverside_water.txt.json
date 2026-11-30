@@ -4,14 +4,14 @@
     "sender_name": "Riverside Water",
     "sender_email": null,
     "amount_due": 34.1,
-    "currency": "GBP",
+    "currency": "USD",
     "due_date": "{{today+12d}}",
     "late_fee": null,
     "invoice_id": "RW-88412",
     "account_ref": "RW-31877",
     "payee_name": "Riverside Water",
-    "payee_sort_code": "30-11-62",
     "payee_account_no": "70992145",
+    "payee_routing_number": "301162048",
     "line_items": [
       {
         "label": "Water supply",
@@ -37,7 +37,7 @@
     "claim_ref": null,
     "claim_status_stated": null,
     "evidence": {
-      "amount_due": "Total due ........................... £34.10",
+      "amount_due": "Total due ........................... $34.10",
       "due_date": "Please pay by {{today+12d|%d %B %Y}}.",
       "payee_account_no": "Account number: 70992145",
       "renewal_date": null,
@@ -51,7 +51,7 @@
       "if_ignored": "The bill would become overdue."
     },
     "requested_actions_in_text": [
-      "Pay £34.10 by the due date"
+      "Pay $34.10 by the due date"
     ],
     "confidence": 0.95,
     "missing_fields": []

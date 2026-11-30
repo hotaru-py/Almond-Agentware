@@ -12,7 +12,7 @@ def _day(iso: Optional[str]) -> str:
     if not iso:
         return ""
     d = date.fromisoformat(iso[:10])
-    return f"{d:%a} {d.day} {d:%b}"
+    return f"{d:%a} {d:%b} {d.day}"
 
 
 def _handled_lines(results: list[Any], filed: int) -> list[str]:
@@ -24,9 +24,9 @@ def _handled_lines(results: list[Any], filed: int) -> list[str]:
             t, args = a["tool"], a["args"]
             if t == "pay_bill":
                 to = f" to {args['payee_name']}" if args.get("payee_name") else ""
-                lines.append(f"Paid £{args['amount']:.2f}{to} (ref {args.get('reference') or 'n/a'}), checked with the bank.")
+                lines.append(f"Paid ${args['amount']:.2f}{to} (ref {args.get('reference') or 'n/a'}), checked with the bank.")
             elif t == "cancel_subscription":
-                lines.append(f"Cancelled {args['name']}.")
+                lines.append(f"Canceled {args['name']}.")
             elif t == "send_email":
                 lines.append(f"Emailed {args['to']} ({args['template'].replace('_', ' ')}).")
             elif t == "create_reminder_chain":
@@ -39,7 +39,7 @@ def _handled_lines(results: list[Any], filed: int) -> list[str]:
 
 
 def _done_summary(results: list[Any], filed: int) -> str:
-    """One line of counts for the collapsed "What I handled" section, e.g. "Paid 2 bills, cancelled 3 subscriptions"."""
+    """One line of counts for the collapsed "What I handled" section, e.g. "Paid 2 bills, canceled 3 subscriptions"."""
     n: dict[str, int] = {}
     for r in results:
         for a in r.actions:
@@ -50,7 +50,7 @@ def _done_summary(results: list[Any], filed: int) -> str:
     def count(k: str, verb: str, noun: str) -> Optional[str]:
         return f"{verb} {n[k]} {noun}{'s' if n[k] != 1 else ''}" if n.get(k) else None
 
-    parts = [count("pay_bill", "paid", "bill"), count("cancel_subscription", "cancelled", "subscription"),
+    parts = [count("pay_bill", "paid", "bill"), count("cancel_subscription", "canceled", "subscription"),
              count("send_email", "sent", "email"), count("create_reminder_chain", "added", "reminder"),
              f"filed {filed} document{'s' if filed != 1 else ''}" if filed else None]
     parts = [p for p in parts if p]
@@ -66,14 +66,14 @@ def _breakdown(ledger: list[dict]) -> list[str]:
     lines = []
     subs = [x for x in done if x["type"] == "subscription_cancelled"]
     if subs:
-        lines.append(f"£{sum(x['amount'] for x in subs):,.2f}: a year of {len(subs)} subscription"
-                     f"{'s' if len(subs) != 1 else ''} you weren't using, now cancelled")
+        lines.append(f"${sum(x['amount'] for x in subs):,.2f}: a year of {len(subs)} subscription"
+                     f"{'s' if len(subs) != 1 else ''} you weren't using, now canceled")
     refunds = [x for x in done if x["type"] == "duplicate_charge_disputed"]
     if refunds:
-        lines.append(f"£{sum(x['amount'] for x in refunds):,.2f}: refund asked for a charge taken twice")
+        lines.append(f"${sum(x['amount'] for x in refunds):,.2f}: refund asked for a charge taken twice")
     fees = [x for x in done if x["type"] == "late_fee_avoided"]
     if fees:
-        lines.append(f"£{sum(x['amount'] for x in fees):,.2f}: late fee{'s' if len(fees) != 1 else ''} avoided by paying on time")
+        lines.append(f"${sum(x['amount'] for x in fees):,.2f}: late fee{'s' if len(fees) != 1 else ''} avoided by paying on time")
     return lines
 
 
@@ -97,7 +97,7 @@ def write_digest(out_dir: Path, *, person: str, today: date, total_docs: int, re
         for a in pending:
             p = a["payload"]
             to = f" to {p['payee_name']}" if p.get("payee_name") else ""
-            what = (f"Pay £{p['amount']:.2f}{to} (ref {p.get('reference', '')})" if a["kind"] == "payment"
+            what = (f"Pay ${p['amount']:.2f}{to} (ref {p.get('reference', '')})" if a["kind"] == "payment"
                     else f"Switch {p['vendor'].title()} to {p['plan']}")
             md.append(f"- **{what}**. {a['reason']}. Say yes with `almond approve {a['id']}`")
         md.append("")
@@ -119,8 +119,8 @@ def write_digest(out_dir: Path, *, person: str, today: date, total_docs: int, re
     if handled:
         md += ["## What I handled", ""] + [f"- {h}" for h in handled] + [""]
     breakdown = _breakdown(ledger)
-    md += ["## ADHD tax avoided", "", f"**£{avoided:,.2f}** this time"
-           + (f", plus £{waiting:,.2f} once you say yes." if waiting else "."), ""]
+    md += ["## ADHD tax avoided", "", f"**${avoided:,.2f}** this time"
+           + (f", plus ${waiting:,.2f} once you say yes." if waiting else "."), ""]
     if breakdown:
         md += [f"- {b}" for b in breakdown] + [""]
     text = "\n".join(md)

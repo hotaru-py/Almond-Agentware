@@ -188,7 +188,7 @@ def check_grounding(rec: DocumentRecord, doc_text: str) -> tuple[set[str], list[
 
 
 def _sentences(text: str) -> list[str]:
-    """Lines, then sentences; dot leaders ("Total due ..... £34.10") are not sentence ends."""
+    """Lines, then sentences; dot leaders ("Total due ..... $34.10") are not sentence ends."""
     return [s for line in text.splitlines() for s in re.split(r"(?<=[a-z0-9)][.!?])\s+(?=[A-Z])", line)]
 
 
@@ -214,7 +214,7 @@ def ground_late_fee(rec: DocumentRecord, doc_text: str) -> list[str]:
     a model value that isn't printed next to late-payment wording is dropped, and a missed one is filled in."""
     printed = late_fee_in(doc_text) if rec.doc_type == "bill" else None
     if printed is not None and any(v is not None and abs(printed - v) <= TOL for v in (rec.amount_due, rec.total)):
-        printed = None  # "pay £86.40 by Friday to avoid a late fee": that's the bill, not the fee
+        printed = None  # "pay $86.40 by Friday to avoid a late fee": that's the bill, not the fee
     if rec.late_fee is not None and (printed is None or abs(rec.late_fee - printed) > TOL):
         rec.late_fee = None
         return ["I couldn't find the late fee printed in the document, so I left it out of the savings."]
@@ -243,14 +243,15 @@ def check_amounts_to_pay(rec: DocumentRecord, doc_text: str) -> tuple[set[str], 
         return set(), []
     found = amounts_to_pay(doc_text)
     if len(found) > 1:
-        shown = ", ".join(f"£{a:,.2f}" for a in sorted(found))
+        shown = ", ".join(f"${a:,.2f}" for a in sorted(found))
         return {"amount_inconsistent"}, [f"This bill gives different amounts to pay ({shown}), so I won't pay it automatically."]
     return set(), []
 
 
 _MONEY = r"(-?)\s*[£$€]?\s*(-?[\d,]+\.\d{2})"
 _SUBTOTAL_LINE = re.compile(rf"(?im)^\s*sub-?total\b[^\n]*?{_MONEY}\s*$")
-_TAX_LINE = re.compile(rf"(?im)^\s*(?:vat|tax|sales tax|gst)\b[^\n]*?{_MONEY}\s*$")
+# "VAT", "Tax", "Sales tax", "Utility tax at 5%", "State and local taxes", "GST"...
+_TAX_LINE = re.compile(rf"(?im)^\s*(?:vat|gst|hst|(?:[a-z]+\s+){{0,3}}tax(?:es)?)\b[^\n]*?{_MONEY}\s*$")
 _TOTAL_LINE = re.compile(rf"(?im)^\s*(?:grand\s+)?total(?:\s+(?:due|payable|to pay|amount))?\b[^\n]*?{_MONEY}\s*$")
 
 

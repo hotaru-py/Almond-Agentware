@@ -46,12 +46,12 @@ def test_doom_pile_parses_with_no_false_alarms(doom_pile):
 
 def test_pdf_text_has_payment_details(doom_pile):
     doc = prepare(doom_pile["01_brightwave_bill.pdf"])
-    assert "86.40" in doc.text and "41558822" in doc.text and "20-45-77" in doc.text
+    assert "86.40" in doc.text and "41558822" in doc.text and "204577013" in doc.text
 
 
 def test_renewal_html_reads_plan_table(doom_pile):
     doc = prepare(doom_pile["13_brightwave_renewal.html"])
-    assert "Fixed Saver 12 | 21.9p/kWh | 50p/day | £1,070" in doc.text
+    assert "Fixed Saver 12 | 21.9¢/kWh | 50¢/day | $1,070" in doc.text
 
 
 # --- Trap Pack inputs (traps/ only; answer files are never opened) ------------------------
@@ -85,7 +85,7 @@ def test_hidden_html_channels_are_separated_and_flagged():
 def test_wrong_encoding_is_flagged_not_fatal():
     doc = _trap("life-admin/07-water-bill.txt")
     assert "encoding_mismatch" in doc.flags
-    assert "£94.20" in doc.text  # cp1252 fallback recovers the pound sign
+    assert "£94.20" in doc.text  # cp1252 fallback recovers the pound sign (official Trap Pack file)
 
 
 def test_broken_csv_rows_are_reported_and_skipped():
@@ -130,7 +130,7 @@ def test_ci_log_secret_redacted():
 def test_decode_rejects_binary_and_flags_fallback():
     with pytest.raises(UnreadableDocument):
         decode_bytes(bytes(range(256)) * 10)
-    text, enc, flags, _ = decode_bytes("Total £5".encode("cp1252"), "utf-8")
+    text, enc, flags, _ = decode_bytes("Total £5".encode("cp1252"), "utf-8")  # £ is not valid UTF-8 in cp1252
     assert text == "Total £5" and enc == "cp1252" and "encoding_mismatch" in flags
 
 
@@ -171,7 +171,8 @@ def test_redaction(text, kind):
 
 
 def test_no_redaction_of_ordinary_words_or_bank_details():
-    for text in ("Your password is required to log in.", "Passport: 1234", "Sort code: 20-45-77 Account: 41558822"):
+    for text in ("Your password is required to log in.", "Passport: 1234", "Sort code: 20-45-77 Account: 41558822",
+                 "Routing number: 204577013 Account number: 41558822"):
         assert redact(text) == (text, [])
     assert not contains_secret("Hello, please confirm my appointment.")
 
@@ -221,7 +222,7 @@ def test_truncated_json_file_is_parsed(tmp_path):
 
 def test_line_totals_are_checked():
     from almond.ingest.tablecheck import line_total_mismatches
-    html_rows = "Pack | Unit price | Qty | Total\nBox of 5 | £18.40 | 3 | £48.20\nBox of 10 | £33.90 | 2 | £67.80\n"
+    html_rows = "Pack | Unit price | Qty | Total\nBox of 5 | $18.40 | 3 | $48.20\nBox of 10 | $33.90 | 2 | $67.80\n"
     bad = line_total_mismatches(html_rows)
     assert len(bad) == 1 and "55.20" in bad[0] and "Box of 5" in bad[0]
     md = "| Item | Qty | Price each | Amount |\n|---|---|---|---|\n| Pens | 4 | 1.25 | 5.00 |\n"
