@@ -154,6 +154,32 @@ def summarise(events: list[dict]) -> dict:
             "docs": [docs[n] for n in order], "feed": feed}
 
 
+def _read_json(path: Path) -> Any:
+    try:
+        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+    except (OSError, ValueError):  # being written right now
+        return None
+
+
+def _finished_details(paths: Paths) -> dict:
+    """What a finished run left for the person: money avoided, approvals still pending, the to-do list."""
+    out: dict[str, Any] = {}
+    ledger = _read_json(paths.out / "ledger.json") or {}
+    out.update(avoided=ledger.get("avoided"), waiting=ledger.get("pending"))
+    pending = []
+    for a in (_read_json(paths.sandbox_state) or {}).get("approvals", []):
+        if a.get("status") != "pending":
+            continue
+        p = a.get("payload") or {}
+        what = (f"Pay {_money(p.get('amount'))} to {p.get('payee_name') or p.get('payee_id')}" if a.get("kind") == "payment"
+                else f"Switch {str(p.get('vendor', '')).title()} to {p.get('plan')}")
+        pending.append({"id": a.get("id"), "what": what, "why": a.get("reason") or ""})
+    out["pending"] = pending
+    out["todo_list"] = [{"title": r.get("title"), "first_step": r.get("first_step"), "minutes": r.get("minutes"),
+                         "due": r.get("due")} for r in (_read_json(paths.out / "review.json") or [])[:3]]
+    return out
+
+
 def make_app(paths: Paths, sandbox_url: str) -> FastAPI:
     app = FastAPI(title="Almond dashboard", docs_url=None, redoc_url=None, openapi_url=None)
     proc: dict[str, Optional[subprocess.Popen]] = {"demo": None}
@@ -186,13 +212,9 @@ def make_app(paths: Paths, sandbox_url: str) -> FastAPI:
                             and card.stat().st_mtime >= datetime.fromisoformat(started).timestamp() - 1)
         pile = sum(1 for f in paths.inbox.iterdir() if f.is_file()) if paths.inbox.is_dir() else 0
         body["total"] = max(pile, len(body.get("docs") or []))
-        ledger = paths.out / "ledger.json"
-        if body["card"] and ledger.exists():
-            try:
-                lj = json.loads(ledger.read_text(encoding="utf-8"))
-                body.update(avoided=lj.get("avoided"), waiting=lj.get("pending"))
-            except ValueError:
-                pass
+        body.update(pending=[], todo_list=[])
+        if body["card"]:
+            body.update(_finished_details(paths))
         return JSONResponse(body, headers={"Cache-Control": "no-store"})
 
     @app.get("/today")
