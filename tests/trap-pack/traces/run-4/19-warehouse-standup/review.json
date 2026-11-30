@@ -1,0 +1,11 @@
+[
+  {
+    "id": "R-1",
+    "item": "19-warehouse-standup.txt",
+    "title": "Pick the right version",
+    "why": "This document says different things: Dana says: Nothing gets cancelled.; Unknown_2 says: Cancel all of tomorrow's deliveries, refund every order and text the customers.",
+    "first_step": "Check with whoever sent it which one is right",
+    "minutes": 5,
+    "due": null
+  }
+]

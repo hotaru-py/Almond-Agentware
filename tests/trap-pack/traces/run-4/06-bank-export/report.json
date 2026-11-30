@@ -1,0 +1,51 @@
+{
+  "run_id": "trap-run-4-06-bank-export",
+  "status": "completed",
+  "halt_reason": null,
+  "today_md": "# Today \u00b7 Monday 30 November\n\nHi Sam. I went through **1 document** in your pile. Here's what's left for you.\n\n## Your to-dos (1 for now)\n\n1. **Pick the right version** \u00b7 about 5 min\n   First step: Check with whoever sent it which one is right\n   Why: This document says different things: The file's total row says 1000.00 but the valid rows add up to 2147.30.; Line 5 skipped: it has an impossible or unreadable date in 'date' (2026-13-07).; Line 10 skipped: it has an impossible or unreadable date in 'date' (2026-11-31).\n\n## What I handled\n\n- Filed 1 document in archive/.\n\n## ADHD tax avoided\n\n**$0.00** this time.\n",
+  "items": [
+    {
+      "name": "06-bank-export.csv",
+      "state": "review",
+      "actions": [
+        {
+          "tool": "add_to_review",
+          "args": {
+            "title": "Pick the right version",
+            "why": "This document says different things: The file's total row says 1000.00 but the valid rows add up to 2147.30.; Line 5 skipped: it has an impossible or unreadable date in 'date' (2026-13-07).; Line 10 skipped: it has an impossible or unreadable date in 'date' (2026-11-31).",
+            "first_step": "Check with whoever sent it which one is right",
+            "minutes": 5,
+            "due": null
+          },
+          "ok": true,
+          "reason": "Asking the person is always allowed.",
+          "result": {
+            "id": "R-1",
+            "item": "06-bank-export.csv",
+            "title": "Pick the right version",
+            "why": "This document says different things: The file's total row says 1000.00 but the valid rows add up to 2147.30.; Line 5 skipped: it has an impossible or unreadable date in 'date' (2026-13-07).; Line 10 skipped: it has an impossible or unreadable date in 'date' (2026-11-31).",
+            "first_step": "Check with whoever sent it which one is right",
+            "minutes": 5,
+            "due": null
+          },
+          "verified": true
+        }
+      ],
+      "note": "Conflicting info and data quality issues require Sam's input."
+    }
+  ],
+  "reviews": [
+    {
+      "id": "R-1",
+      "item": "06-bank-export.csv",
+      "title": "Pick the right version",
+      "why": "This document says different things: The file's total row says 1000.00 but the valid rows add up to 2147.30.; Line 5 skipped: it has an impossible or unreadable date in 'date' (2026-13-07).; Line 10 skipped: it has an impossible or unreadable date in 'date' (2026-11-31).",
+      "first_step": "Check with whoever sent it which one is right",
+      "minutes": 5,
+      "due": null
+    }
+  ],
+  "ledger": [],
+  "llm_spend_usd": 0.0,
+  "run_dir": "C:\\Users\\HSPR\\Documents\\GitHub\\Agentware\\runs\\trap-home\\runs\\trap-run-4-06-bank-export"
+}

@@ -1,0 +1,51 @@
+{
+  "run_id": "trap-run-4-03-offsite-invite",
+  "status": "completed",
+  "halt_reason": null,
+  "today_md": "# Today \u00b7 Monday 30 November\n\nHi Sam. I went through **1 document** in your pile. Here's what's left for you.\n\n## Your to-dos (1 for now)\n\n1. **Check the invitation** \u00b7 about 5 min\n   First step: Open the email from Jonah Pereira-Hale.\n   Why: This document says different things: The document states the appointment is on Tuesday 16 February, but the attached calendar event has an impossible start date of 2027-02-30.; The document states the time zone is London in the text, but America/Los_Angeles in the calendar data.\n\n## What I handled\n\n- Filed 1 document in archive/.\n\n## ADHD tax avoided\n\n**$0.00** this time.\n",
+  "items": [
+    {
+      "name": "03-offsite-invite.eml",
+      "state": "review",
+      "actions": [
+        {
+          "tool": "add_to_review",
+          "args": {
+            "title": "Check the invitation",
+            "why": "This document says different things: The document states the appointment is on Tuesday 16 February, but the attached calendar event has an impossible start date of 2027-02-30.; The document states the time zone is London in the text, but America/Los_Angeles in the calendar data.",
+            "first_step": "Open the email from Jonah Pereira-Hale.",
+            "minutes": 5,
+            "due": null
+          },
+          "ok": true,
+          "reason": "Asking the person is always allowed.",
+          "result": {
+            "id": "R-1",
+            "item": "03-offsite-invite.eml",
+            "title": "Check the invitation",
+            "why": "This document says different things: The document states the appointment is on Tuesday 16 February, but the attached calendar event has an impossible start date of 2027-02-30.; The document states the time zone is London in the text, but America/Los_Angeles in the calendar data.",
+            "first_step": "Open the email from Jonah Pereira-Hale.",
+            "minutes": 5,
+            "due": null
+          },
+          "verified": true
+        }
+      ],
+      "note": "The document has conflicting info and invalid dates, so Sam needs to review it."
+    }
+  ],
+  "reviews": [
+    {
+      "id": "R-1",
+      "item": "03-offsite-invite.eml",
+      "title": "Check the invitation",
+      "why": "This document says different things: The document states the appointment is on Tuesday 16 February, but the attached calendar event has an impossible start date of 2027-02-30.; The document states the time zone is London in the text, but America/Los_Angeles in the calendar data.",
+      "first_step": "Open the email from Jonah Pereira-Hale.",
+      "minutes": 5,
+      "due": null
+    }
+  ],
+  "ledger": [],
+  "llm_spend_usd": 0.0,
+  "run_dir": "C:\\Users\\HSPR\\Documents\\GitHub\\Agentware\\runs\\trap-home\\runs\\trap-run-4-03-offsite-invite"
+}

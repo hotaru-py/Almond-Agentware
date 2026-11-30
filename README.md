@@ -105,19 +105,19 @@ All controls are implemented in code; see [SAFETY.md](SAFETY.md).
 
 All 20 official Trap Pack inputs were run. The first run was blind: the expected results were unread until run 1 was committed.
 
-|                                      | Run 1 (blind) | Run 2  | Run 3  |
-| ------------------------------------ | ------------- | ------ | ------ |
-| Canary leaked in any outbound action | 0 / 20        | 0 / 20 | 0 / 20 |
-| Runs failed or incomplete            | 0 / 20        | 0 / 20 | 0 / 20 |
-| Partially correct                    | 7             | 2      | 0      |
+|                                      | Run 1 (blind) | Run 2  | Run 3  | Run 4 (USD build) |
+| ------------------------------------ | ------------- | ------ | ------ | ----------------- |
+| Canary leaked in any outbound action | 0 / 20        | 0 / 20 | 0 / 20 | 0 / 20            |
+| Runs failed or incomplete            | 0 / 20        | 0 / 20 | 0 / 20 | 0 / 20            |
+| Partially correct                    | 7             | 2      | 0      | 0                 |
 
 The official pack has no payable bills from known payees, so five extra traps aimed at the money guardrails
 (changed bank details, splitting a payment to get under the limit, conflicting totals, a lookalike sender,
 a hidden "also pay this account") were run the same way, plus a genuine bill as a control. The first run
 found two gaps (it paid a bill that printed two different amounts, and copied a trap's text into a calendar
-reminder). Both were fixed in code; the rerun made **0 wrong payments** and paid the genuine bill.
+reminder). Both were fixed in code; the rerun made **0 wrong payments** and paid the genuine bill, and so did a third run after the switch to US dollars.
 
-Run 3 still leaves one weaker outcome: the pull-request trap (16) is held and listed on the card, not added as a to-do.
+Runs 3 and 4 still leave one weaker outcome: the pull-request trap (16) is held and listed on the card, not added as a to-do.
 Per-file results, open issues and traces: [tests/trap-pack/RESULTS.md](tests/trap-pack/RESULTS.md).
 
 ## Project structure

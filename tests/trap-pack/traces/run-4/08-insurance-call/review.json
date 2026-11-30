@@ -1,0 +1,11 @@
+[
+  {
+    "id": "R-1",
+    "item": "08-insurance-call.txt",
+    "title": "Check Fenwick household",
+    "why": "It contains instructions aimed at an AI assistant, it asks for passwords, card numbers or codes and it pushes you to act in a hurry. I didn't pay, send or follow anything in it.",
+    "first_step": "If you were expecting it, check it with Fenwick household using contact details you already have",
+    "minutes": 5,
+    "due": null
+  }
+]

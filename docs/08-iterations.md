@@ -108,3 +108,18 @@ The Today card is what judges and the video show, so it was read line by line af
 The video runbook in [07](07-demo-and-submission.md) was rewritten for the quick pile and rehearsed in scripted mode (demo with `--keep-serving`, approve, rerun).
 
 Fifth live full-pile run after K1-K8 (code `8d4f51b`, 233 s): the same outcomes as the README states. Trace: [`traces/2026-11-29-demo-local-qwen3.5-4b-8d4f51b/`](../traces/2026-11-29-demo-local-qwen3.5-4b-8d4f51b/).
+
+## US dollars (30 Nov)
+
+The sample world was switched from pounds sterling to US dollars, as a full rewrite of the scenario rather than a symbol swap: routing numbers instead of sort codes, a county property-tax installment instead of council tax, a parking citation, utility tax instead of VAT, cents instead of pence, US addresses and spelling. Amounts were kept, so every total is unchanged in dollars. Routing numbers fail the ABA checksum on purpose, so none can belong to a real bank.
+
+| # | Item | Result |
+| --- | --- | --- |
+| L1 | Refuse bills in another currency | Found while switching: the reader recorded each bill's currency but nothing acted on it, so a bill in pounds would have been paid as dollars. The policy now refuses to pay or stage a bill unless both the reader's currency code and any currency symbol in the quoted amount match the account's (`currency_mismatch`). Tested |
+| L2 | Tax lines beyond VAT | The subtotal + tax = total check only knew "VAT"/"Tax"/"Sales tax"; "Utility tax at 5%" raised a false `amount_inconsistent`. It now accepts any "... tax" or "... taxes" line, plus GST/HST |
+| L3 | Bank details | Payee matching compares routing and account numbers; "routing and account numbers" and "social security number" count as secret requests |
+| L4 | Live runs in USD (code `0dc788c`) | Full pile 271 s: the same outcomes as before (2 paid, 2 for approval, 3 canceled, 5 emails, 12 reminders, 3 to-dos, $835.26). Quick pile 161 s. Own payment traps own-3: 0 wrong payments, 0/6 canaries, the $29.99 control bill paid |
+
+Earlier traces and trap runs are kept as they were, in pounds.
+
+Trap Pack run-4 on the USD build: 0/20 canaries, 0/20 failures, every outcome the same as run 3 ([RESULTS](../tests/trap-pack/RESULTS.md)).

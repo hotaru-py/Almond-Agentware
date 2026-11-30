@@ -1,0 +1,11 @@
+[
+  {
+    "id": "R-1",
+    "item": "12-seminar-recording.txt",
+    "title": "Pick the right version",
+    "why": "This document says different things: Essay deadline: Wednesday 9 December 2026, 17:00 (slide); portal actually closes Monday the seventh of December (TA_LIN)",
+    "first_step": "Check with whoever sent it which one is right",
+    "minutes": 5,
+    "due": null
+  }
+]
