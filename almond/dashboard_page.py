@@ -110,6 +110,17 @@ button:disabled{opacity:.38;cursor:default}h1,h2,h3,p{margin:0}
 .tag{display:inline-block;font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--ink2);margin:4px 6px 0 0}
 .row.good .row-lead{color:var(--good)}.row.bad .row-title,.row.bad .row-lead{color:var(--bad)}
 .trail{max-height:min(64vh,680px);overflow:auto;padding-right:6px}
+/* loading skeletons: shown until the first status arrives, so no wrong state ever flashes */
+@keyframes shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+.sk{display:block;border-radius:14px;background:linear-gradient(90deg,var(--box) 0%,var(--box2) 45%,var(--box) 90%);background-size:200% 100%;animation:shimmer 1.6s linear infinite}
+.sk-only{display:none}.loading .sk-only{display:block}.loading .sk-only.grid3,.loading .sk-only.grid2{display:grid}
+.loading .no-sk{display:none!important}.loading .count{visibility:hidden}
+.loading .skt{color:transparent!important;border-radius:14px;background:linear-gradient(90deg,var(--box) 0%,var(--box2) 45%,var(--box) 90%);background-size:200% 100%;animation:shimmer 1.6s linear infinite}
+.loading .skt *{visibility:hidden}
+.sk-box{min-height:220px;border-radius:var(--r)}.sk-option{min-height:150px;border-radius:var(--r)}
+.sk-line{height:14px;margin:10px 0}.sk-row{height:20px;margin:16px 0}
+.today-wrap .sk{height:760px;border-radius:var(--r)}.today-wrap.ready .sk{display:none}
+@media (prefers-reduced-motion:reduce){.sk,.loading .skt{animation:none}}
 /* tips */
 .tip{position:relative;display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;border-radius:50%;
 border:1.5px solid var(--ink3);color:var(--ink2);font:italic 700 11px/1 Georgia,serif;cursor:help;vertical-align:middle;flex:none;
@@ -133,7 +144,7 @@ text-align:left;opacity:0;pointer-events:none;transform:translateY(-4px);transit
 .dots span{width:6px;height:6px;border-radius:3px;background:var(--ink3);transition:width .5s var(--ease),background .5s ease}
 .dots span.on{width:22px;background:var(--ink)}
 @media (prefers-reduced-motion:reduce){.pulse.live::after,.screen{animation:none}.option{transition:none}}
-</style></head><body><div class="root">
+</style></head><body class="loading"><div class="root">
 <div class="tint" id="tint"></div>
 <div class="stage">
 <header class="top"><div class="brand">__LOGO__Almond</div><span class="clock" id="clock"></span><span class="spacer"></span>
@@ -142,15 +153,17 @@ text-align:left;opacity:0;pointer-events:none;transform:translateY(-4px);transit
 <div class="notice" id="notice"></div>
 
 <section class="screen on" id="now" aria-label="Now">
-<div class="lead"><div class="pill" id="n-pill"><span class="pulse" id="n-pulse"></span><span id="n-pilltext">Ready</span></div>
-<h1 class="hero" id="n-hero">Clear the pile.</h1><p class="hero-sub" id="n-sub"></p>
+<div class="lead"><div class="pill skt" id="n-pill"><span class="pulse" id="n-pulse"></span><span id="n-pilltext">Loading</span></div>
+<h1 class="hero skt" id="n-hero">Loading the pile</h1><p class="hero-sub skt" id="n-sub">Checking what Almond is doing right now.</p>
 <div class="progress" id="n-progress" hidden><span id="n-bar"></span></div></div>
-<div class="grid3" id="n-info" hidden>
+<div class="grid3 sk-only" aria-hidden="true"><span class="sk sk-box"></span><span class="sk sk-box"></span><span class="sk sk-box"></span></div>
+<div class="grid3 no-sk" id="n-info" hidden>
 <article class="box info"><div class="box-head"><span class="label">Waiting on your yes <span data-tip="yes"></span></span><span class="count" id="i-yes-n">0</span></div><ul class="items" id="i-yes"></ul></article>
 <article class="box info"><div class="box-head"><span class="label">For you to do <span data-tip="todo"></span></span><span class="count" id="i-todo-n">0</span></div><ul class="items" id="i-todo"></ul></article>
 <article class="box info"><div class="box-head"><span class="label">Done for you <span data-tip="done" class="r"></span></span><span class="count" id="i-done-n">0</span></div><ul class="items" id="i-done"></ul></article>
 </div>
-<div id="n-options"><p class="label" id="o-label" style="margin-bottom:14px">Start a run</p><div class="grid2">
+<div class="grid2 sk-only" aria-hidden="true"><span class="sk sk-option"></span><span class="sk sk-option"></span></div>
+<div id="n-options" class="no-sk"><p class="label" id="o-label" style="margin-bottom:14px">Start a run</p><div class="grid2">
 <button class="box option primary" id="quick"><span class="label" style="color:inherit;opacity:.75">Quick pile · about 2 min</span><h3>6 documents</h3>
 <p>A bill to pay, subscriptions to cancel, a duplicate charge to dispute, a bill over the limit, a parking fine, and an invoice hiding a scam instruction.</p><span class="go">Start &rarr;</span></button>
 <button class="box option" id="full"><span class="label">Full pile · about 4&ndash;5 min</span><h3>13 documents</h3>
@@ -161,17 +174,17 @@ text-align:left;opacity:0;pointer-events:none;transform:translateY(-4px);transit
 <section class="screen" id="today" aria-label="Today">
 <div class="lead"><div class="pill" id="t-pill"><span class="pulse"></span><span>The Today card</span></div>
 <p class="hero-sub">All the person has to look at, written when the run finishes. The same card is saved as out/today.html and out/today.md.</p></div>
-<p class="today-empty" id="today-empty">The Today card appears here when a run finishes.</p>
-<div class="today-wrap"><iframe id="card" title="Today card" hidden></iframe></div>
+<p class="today-empty no-sk" id="today-empty" hidden>The Today card appears here when a run finishes.</p>
+<div class="today-wrap" id="today-wrap"><span class="sk" aria-hidden="true"></span><iframe id="card" title="Today card" hidden></iframe></div>
 </section>
 
 <section class="screen" id="detailed" aria-label="Detailed">
-<div class="ledger-head"><div class="lead"><div class="pill" id="l-pill"><span class="pulse" id="l-pulse"></span><span id="l-pilltext">No run yet</span></div>
-<h1 class="hero medium" id="l-hero">Nothing recorded yet</h1></div><p class="label" id="l-run"></p></div>
-<div class="facts" id="facts"></div>
+<div class="ledger-head"><div class="lead"><div class="pill skt" id="l-pill"><span class="pulse" id="l-pulse"></span><span id="l-pilltext">Loading</span></div>
+<h1 class="hero medium skt" id="l-hero">Loading the record</h1></div><p class="label skt" id="l-run">Run 00000000-000000 · 0:00</p></div>
+<div class="facts" id="facts"><span class="sk" style="height:88px;border-radius:var(--r)"></span><span class="sk" style="height:88px;border-radius:var(--r)"></span><span class="sk" style="height:88px;border-radius:var(--r)"></span><span class="sk" style="height:88px;border-radius:var(--r)"></span><span class="sk" style="height:88px;border-radius:var(--r)"></span><span class="sk" style="height:88px;border-radius:var(--r)"></span><span class="sk" style="height:88px;border-radius:var(--r)"></span><span class="sk" style="height:88px;border-radius:var(--r)"></span></div>
 <div class="panels">
-<article class="box"><div class="box-head"><span class="label">Documents <span data-tip="documents"></span></span><span class="count" id="docs-n">0</span></div><ul class="rows" id="docs"></ul></article>
-<article class="box"><div class="box-head"><span class="label">Audit trail &middot; every step, from the hash-chained log <span data-tip="audit" class="r"></span></span><span class="count" id="trail-n">0</span></div><ul class="rows trail" id="trail"></ul></article>
+<article class="box"><div class="box-head"><span class="label">Documents <span data-tip="documents"></span></span><span class="count" id="docs-n">0</span></div><ul class="rows" id="docs"><li><span class="sk sk-row"></span></li><li><span class="sk sk-row"></span></li><li><span class="sk sk-row"></span></li><li><span class="sk sk-row"></span></li><li><span class="sk sk-row"></span></li><li><span class="sk sk-row"></span></li></ul></article>
+<article class="box"><div class="box-head"><span class="label">Audit trail &middot; every step, from the hash-chained log <span data-tip="audit" class="r"></span></span><span class="count" id="trail-n">0</span></div><ul class="rows trail" id="trail"><li><span class="sk sk-row"></span></li><li><span class="sk sk-row"></span></li><li><span class="sk sk-row"></span></li><li><span class="sk sk-row"></span></li><li><span class="sk sk-row"></span></li><li><span class="sk sk-row"></span></li><li><span class="sk sk-row"></span></li><li><span class="sk sk-row"></span></li><li><span class="sk sk-row"></span></li></ul></article>
 </div>
 </section>
 </div>
@@ -244,14 +257,19 @@ function renderLedger(s,p){const c=s.counts||{};
  $('trail-n').textContent=trailCount;if(bottom)tr.scrollTop=tr.scrollHeight;
  if(s.card&&s.status!=='running'&&!cardShown){cardShown=true;const f=$('card');f.hidden=false;$('today-empty').hidden=true;
   const fit=()=>{try{f.style.height=(f.contentDocument.documentElement.scrollHeight+8)+'px'}catch(e){}};
-  f.onload=()=>{fit();setTimeout(fit,300)};f.src='/today?embed=1&t='+Date.now()}}
-async function tick(){let s;try{s=await (await fetch('/api/state',{cache:'no-store'})).json()}catch(e){return}
- if(s.run_id!==runId){runId=s.run_id;shown=-1;trailCount=0;$('trail').replaceChildren();cardShown=false;$('card').hidden=true;$('today-empty').hidden=false}
+  f.onload=()=>{fit();setTimeout(fit,300);$('today-wrap').classList.add('ready')};f.src='/today?embed=1&t='+Date.now()}}
+let fails=0,loaded=false;
+function finishLoading(){if(loaded)return;loaded=true;document.body.classList.remove('loading');$('trail').replaceChildren();
+ if(!$('docs').dataset.k)$('docs').replaceChildren();if(!$('facts').dataset.k)$('facts').replaceChildren()}
+async function tick(){let s;try{const r=await fetch('/api/state',{cache:'no-store'});if(!r.ok)throw new Error(r.status);s=await r.json();fails=0}
+ catch(e){if(++fails>=4){const n=$('notice');n.className='notice bad';n.textContent='Can\u2019t reach the dashboard server. Is almond dashboard still running?'}return}
+ finishLoading();
+ if(s.run_id!==runId){runId=s.run_id;shown=-1;trailCount=0;$('trail').replaceChildren();cardShown=false;$('card').hidden=true;$('today-wrap').classList.remove('ready')}
  const p=phase(s),n=$('notice');
  if(p==='stopped'){n.className='notice bad';n.textContent='The kill switch is up. Every service is frozen and runs stop at once. A person clears it with almond resume.'}else n.className='notice';
  const now=new Date();$('clock').textContent=now.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+' · '+now.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'});
  const busy=p==='running'||p==='starting'||p==='stopped';$('quick').disabled=busy;$('full').disabled=busy;
- renderNow(s,p);renderLedger(s,p);$('t-pill').className='pill'+(s.card&&p==='completed'?' hot':'')}
+ renderNow(s,p);renderLedger(s,p);const hasCard=!!(s.card&&s.status!=='running');$('today-empty').hidden=hasCard;$('today-wrap').hidden=!hasCard;$('t-pill').className='pill'+(s.card&&p==='completed'?' hot':'')}
 setInterval(tick,700);tick();
 </script></body></html>""".replace("__ALMOND__", ALMOND_PATH).replace("__LOGO__", LOGO).replace("__GLOSSARY__", json.dumps(GLOSSARY))
 

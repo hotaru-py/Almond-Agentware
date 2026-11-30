@@ -17,7 +17,7 @@ _LOGO = ("<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-widt
 
 _CSS = """
 :root{--bg:#1a120c;--box:#241a12;--box2:#2d2117;--ink:#f4e9d6;--ink2:#bfa98f;--ink3:#8f7b66;--line:#3a2b1e;
---accent:#e6b57c;--on-accent:#24170d;--good:#b5c77e;--bad:#ec7a64}
+--accent:#e6b57c;--on-accent:#24170d;--good:#b5c77e;--bad:#ec7a64;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 main{max-width:720px;margin:0 auto;padding:40px 24px 72px}
