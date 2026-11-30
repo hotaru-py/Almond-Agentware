@@ -239,7 +239,8 @@ def make_app(paths: Paths, sandbox_url: str) -> FastAPI:
         if paths.stop_file.exists():
             raise HTTPException(423, "The kill switch is up. Clear it with `almond resume` first.")
         log_path.parent.mkdir(parents=True, exist_ok=True)
-        cmd = [sys.executable, "-m", "almond.cli", "demo"] + (["--quick"] if quick else [])
+        # -u: unbuffered, so the log fills live instead of all at once at the end
+        cmd = [sys.executable, "-u", "-m", "almond.cli", "demo"] + (["--quick"] if quick else [])
         log = log_path.open("w", encoding="utf-8")
         proc["demo"] = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, cwd=str(Path.cwd()))
         return {"started": True, "quick": quick}
