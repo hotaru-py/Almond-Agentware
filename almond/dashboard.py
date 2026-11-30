@@ -147,7 +147,7 @@ def summarise(events: list[dict]) -> dict:
         end = datetime.fromisoformat(ended) if ended else datetime.now().astimezone()
         elapsed = max(0, int((end - datetime.fromisoformat(started)).total_seconds()))
     counts["paid_total"] = round(counts["paid_total"], 2)
-    return {"status": status, "now": now, "elapsed_s": elapsed, "counts": counts,
+    return {"status": status, "now": now, "elapsed_s": elapsed, "counts": counts, "started": started,
             "docs": [docs[n] for n in order], "feed": feed}
 
 
@@ -178,7 +178,9 @@ def make_app(paths: Paths, sandbox_url: str) -> FastAPI:
             body["frozen"] = None
         body["stop_raised"] = paths.stop_file.exists()
         card = paths.out / "today.html"
-        body["card"] = bool(run_dir and card.exists() and card.stat().st_mtime >= (run_dir / "audit.jsonl").stat().st_ctime)
+        started = body.get("started")  # the card counts only if it was written during this run
+        body["card"] = bool(started and card.exists()
+                            and card.stat().st_mtime >= datetime.fromisoformat(started).timestamp() - 1)
         return JSONResponse(body, headers={"Cache-Control": "no-store"})
 
     @app.get("/today")
