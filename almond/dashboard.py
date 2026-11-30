@@ -19,6 +19,7 @@ import httpx
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
+from almond.dashboard_page import PAGE
 from almond.monitor import _latest_run
 from almond.paths import Paths
 from almond.safety import killswitch
@@ -93,7 +94,7 @@ def describe(e: dict, labels: dict) -> Optional[tuple[str, str]]:
 def summarise(events: list[dict]) -> dict:
     labels, docs, order = {}, {}, []
     counts = {"read": 0, "paid": 0, "paid_total": 0.0, "staged": 0, "canceled": 0, "emails": 0, "reminders": 0,
-              "todos": 0, "blocked": 0, "model_calls": 0}
+              "todos": 0, "blocked": 0, "model_calls": 0, "chains": 0}
     status, started, ended, now = "running", None, None, "starting"
     feed = []
     for e in events:
@@ -134,6 +135,7 @@ def summarise(events: list[dict]) -> dict:
             counts["todos"] += tool == "add_to_review"
             if tool == "create_reminder_chain":
                 counts["reminders"] += len(r.get("events", []))
+                counts["chains"] += 1
             now = f"{TOOL_WORDS.get(tool, tool).lower()} for {item}"
         elif t == "halt":
             status, now = "halted", f"stopped: {d.get('reason') or ''}"
@@ -147,6 +149,7 @@ def summarise(events: list[dict]) -> dict:
         end = datetime.fromisoformat(ended) if ended else datetime.now().astimezone()
         elapsed = max(0, int((end - datetime.fromisoformat(started)).total_seconds()))
     counts["paid_total"] = round(counts["paid_total"], 2)
+    counts["done"] = counts["paid"] + counts["canceled"] + counts["emails"] + counts.pop("chains")
     return {"status": status, "now": now, "elapsed_s": elapsed, "counts": counts, "started": started,
             "docs": [docs[n] for n in order], "feed": feed}
 
@@ -181,6 +184,15 @@ def make_app(paths: Paths, sandbox_url: str) -> FastAPI:
         started = body.get("started")  # the card counts only if it was written during this run
         body["card"] = bool(started and card.exists()
                             and card.stat().st_mtime >= datetime.fromisoformat(started).timestamp() - 1)
+        pile = sum(1 for f in paths.inbox.iterdir() if f.is_file()) if paths.inbox.is_dir() else 0
+        body["total"] = max(pile, len(body.get("docs") or []))
+        ledger = paths.out / "ledger.json"
+        if body["card"] and ledger.exists():
+            try:
+                lj = json.loads(ledger.read_text(encoding="utf-8"))
+                body.update(avoided=lj.get("avoided"), waiting=lj.get("pending"))
+            except ValueError:
+                pass
         return JSONResponse(body, headers={"Cache-Control": "no-store"})
 
     @app.get("/today")
@@ -214,86 +226,3 @@ def make_app(paths: Paths, sandbox_url: str) -> FastAPI:
         return {"stopped": True, "frozen": r.get("frozen")}
 
     return app
-
-
-PAGE = r"""<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Almond dashboard</title>
-<style>
-:root{--bg:#f6f4ef;--panel:#fff;--ink:#1d1d1f;--muted:#6b6b70;--line:#e4e1d8;--good:#2f7d4f;--goodbg:#e6f3ea;
---warn:#9a6a00;--warnbg:#fbf1da;--bad:#b3261e;--badbg:#fbe5e3;--accent:#3d6b52}
-@media (prefers-color-scheme:dark){:root{--bg:#161615;--panel:#1f1f1d;--ink:#ecebe6;--muted:#9c9b95;--line:#33322f;
---good:#7cc79a;--goodbg:#1d3326;--warn:#e2b557;--warnbg:#3a2f15;--bad:#f08a80;--badbg:#3d1c19;--accent:#7cc79a}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
-header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:16px 24px;border-bottom:1px solid var(--line);background:var(--panel)}
-h1{font-size:20px;margin:0;letter-spacing:.2px}h1 small{font-weight:400;color:var(--muted);font-size:14px;margin-left:8px}
-.pill{padding:3px 10px;border-radius:999px;font-weight:600;font-size:13px;background:var(--line)}
-.pill.running{background:var(--warnbg);color:var(--warn)}.pill.completed{background:var(--goodbg);color:var(--good)}
-.pill.halted,.pill.stopped{background:var(--badbg);color:var(--bad)}
-.spacer{flex:1}button{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 14px;border-radius:8px;cursor:pointer}
-button.primary{background:var(--accent);border-color:var(--accent);color:#fff}button.kill{background:var(--bad);border-color:var(--bad);color:#fff;font-weight:700}
-button:disabled{opacity:.45;cursor:default}
-main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;padding:18px 24px;max-width:1400px;margin:0 auto}
-@media (max-width:900px){main{grid-template-columns:1fr;padding:16px}}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
-.panel h2{font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin:0 0 10px}
-.now{font-size:18px;font-weight:600;margin:2px 0 14px}.now span{color:var(--muted);font-weight:400;font-size:14px;margin-left:8px}
-.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.stat{border:1px solid var(--line);border-radius:10px;padding:10px}.stat b{display:block;font-size:24px}.stat small{color:var(--muted)}
-.docs{list-style:none;margin:0;padding:0}.docs li{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
-.docs li:last-child{border:0}.dot{width:10px;height:10px;border-radius:50%;background:var(--line);flex:none}
-.dot.read{background:var(--warn)}.dot.done{background:var(--good)}.dot.review,.dot.awaiting_approval{background:#5b7fd6}.dot.unreadable,.dot.quarantined{background:var(--bad)}
-.docs .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.docs .meta{color:var(--muted);font-size:13px}
-.chip{font-size:11px;padding:1px 7px;border-radius:999px;background:var(--warnbg);color:var(--warn);margin-left:4px}
-.feed{height:520px;overflow:auto;font-size:14px}.feed div{padding:6px 8px;border-left:3px solid var(--line);margin-bottom:4px}
-.feed .good{border-color:var(--good)}.feed .warn{border-color:var(--warn)}.feed .bad{border-color:var(--bad);background:var(--badbg)}
-.feed time{color:var(--muted);font-variant-numeric:tabular-nums;margin-right:8px}
-#cardwrap{grid-column:1/-1;display:none}#card{width:100%;height:900px;border:0;border-radius:10px;background:var(--panel)}
-.banner{grid-column:1/-1;background:var(--badbg);color:var(--bad);border-radius:10px;padding:10px 14px;font-weight:600;display:none}
-</style></head><body>
-<header><h1>Almond <small>clears the doom pile, unattended</small></h1><span id="status" class="pill">idle</span>
-<span id="clock" class="pill">0:00</span><span class="spacer"></span>
-<button id="quick" class="primary">Run quick demo (6 docs)</button><button id="full">Run full demo (13 docs)</button>
-<button id="stop" class="kill" title="Kill switch: freeze the services and cancel the step in flight">STOP</button></header>
-<main>
-<div id="banner" class="banner"></div>
-<section class="panel"><h2>Now</h2><div class="now" id="now">Waiting for a run. Press a button, or run <code>almond demo</code>.</div>
-<div class="stats">
-<div class="stat"><b id="c-read">0</b><small>documents read</small></div>
-<div class="stat"><b id="c-paid">0</b><small>bills paid</small></div>
-<div class="stat"><b id="c-staged">0</b><small>for your yes</small></div>
-<div class="stat"><b id="c-canceled">0</b><small>subscriptions canceled</small></div>
-<div class="stat"><b id="c-emails">0</b><small>emails sent</small></div>
-<div class="stat"><b id="c-reminders">0</b><small>reminders</small></div>
-<div class="stat"><b id="c-todos">0</b><small>to-dos for you</small></div>
-<div class="stat"><b id="c-blocked">0</b><small>blocked by policy</small></div>
-</div>
-<h2 style="margin-top:18px">Documents</h2><ul class="docs" id="docs"></ul></section>
-<section class="panel"><h2>Activity (from the audit log)</h2><div class="feed" id="feed"></div></section>
-<section class="panel" id="cardwrap"><h2>Today card: all the person has to look at</h2><iframe id="card" title="Today card"></iframe></section>
-</main>
-<script>
-const $=id=>document.getElementById(id);let shown=-1,runId=null,cardShown=false;
-const STATE={opened:'opened',read:'read',done:'done',review:'needs you',awaiting_approval:'waiting for your yes',unreadable:'unreadable',quarantined:'unreadable'};
-function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
-async function post(path){const r=await fetch(path,{method:'POST',headers:{'X-Almond':'1'}});if(!r.ok){const t=await r.json().catch(()=>({detail:r.statusText}));alert(t.detail||'Failed')}tick()}
-$('quick').onclick=()=>post('/api/start?quick=true');$('full').onclick=()=>post('/api/start?quick=false');$('stop').onclick=()=>post('/api/stop');
-async function tick(){let s;try{s=await (await fetch('/api/state',{cache:'no-store'})).json()}catch(e){return}
- if(s.run_id!==runId){runId=s.run_id;shown=-1;$('feed').replaceChildren();cardShown=false;$('cardwrap').style.display='none'}
- const st=s.starting&&s.status!=='running'?'starting':s.status;$('status').textContent=st;$('status').className='pill '+st;
- const t=s.elapsed_s||0;$('clock').textContent=Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
- const busy=s.starting||s.status==='running';$('quick').disabled=busy;$('full').disabled=busy;
- const b=$('banner');if(s.stop_raised||s.frozen){b.style.display='block';b.textContent='KILL SWITCH IS UP: the services are frozen and runs stop at once. A person clears it with `almond resume`.'}else b.style.display='none';
- if(!s.run_id)return;$('now').replaceChildren(document.createTextNode(s.now||''),el('span',null,s.run_id));
- for(const k in s.counts){const e=$('c-'+k);if(e)e.textContent=s.counts[k]}
- $('c-paid').textContent=s.counts.paid+(s.counts.paid?' · $'+s.counts.paid_total.toFixed(2):'');
- const ul=$('docs');ul.replaceChildren();for(const d of s.docs){const li=el('li');li.append(el('span','dot '+d.state),el('span','name',d.name));
-  const m=el('span','meta',(d.kind?d.kind.replaceAll('_',' ')+' · ':'')+(STATE[d.state]||d.state));li.append(m);
-  for(const f of d.flags.slice(0,2))li.append(el('span','chip',f.replaceAll('_',' ')));ul.append(li)}
- const feed=$('feed');const atBottom=feed.scrollTop+feed.clientHeight>=feed.scrollHeight-30;
- for(const f of s.feed){if(f.seq<=shown)continue;shown=f.seq;const d=el('div',f.level);d.append(el('time',null,f.ts),document.createTextNode(f.text));feed.append(d)}
- if(atBottom)feed.scrollTop=feed.scrollHeight;
- if(s.card&&s.status!=='running'&&!cardShown){cardShown=true;$('cardwrap').style.display='block';$('card').src='/today?'+Date.now();
-  setTimeout(()=>$('cardwrap').scrollIntoView({behavior:'smooth'}),400)}}
-setInterval(tick,700);tick();
-</script></body></html>"""
