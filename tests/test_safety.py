@@ -191,6 +191,21 @@ def test_bill_in_another_currency_is_never_paid():
                         ItemContext("b.pdf", euros, set(), [payee], world)).rule == "currency_mismatch"
 
 
+def test_bill_read_by_ocr_is_never_paid():
+    from datetime import date
+    from almond.policy import ItemContext, Policy
+    from almond.reconcile import Finding
+
+    payee = Finding("payee_match", None, "known", {"payee_id": "P-BRIGHTWAVE", "name": "Brightwave Energy"})
+    policy = Policy({}, [], date(2026, 11, 30))
+    args = {"payee_id": "P-BRIGHTWAVE", "amount": 86.40, "reference": "BW-552910"}
+    ctx = ItemContext("scan.png", _bill(), {"ocr_text"}, [payee], {"account": {"currency": "USD"}})
+    for tool, a in (("pay_bill", args), ("stage_for_approval", args | {"kind": "payment"})):
+        d = policy.check(tool, a, ctx)
+        assert not d.allow and d.rule == "no_money_from_scans", tool
+    assert policy.check("add_to_review", {}, ctx).allow
+
+
 def test_changed_routing_number_blocks_payment():
     from almond.reconcile import resolve_payee
 

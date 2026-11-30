@@ -218,6 +218,7 @@ FLAG_TEXT = {
     "ungrounded_value": "some values couldn't be found in the text",
     "unverified_speaker": "it's unclear who is speaking",
     "secret_detected": "it contains something that looks like a password or key",
+    "ocr_text": "I read it from a photo or scan, so I didn't pay anything from it",
     "low_confidence": "I wasn't sure I read it right",
     "truncated": "it seems to be cut off",
     "malformed_json": "the file is damaged",

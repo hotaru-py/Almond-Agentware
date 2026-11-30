@@ -12,6 +12,7 @@ from almond.ingest.csvcheck import check_csv
 from almond.ingest.decode import UnreadableDocument, decode_bytes
 from almond.ingest.heuristics import scan
 from almond.ingest.htmlparse import parse_html
+from almond.ingest.parsers import parse_file
 from almond.ingest.pipeline import prepare, quarantine
 from almond.ingest.sanitise import normalise_address, sanitise
 from almond.ingest.secretscan import contains_secret, redact
@@ -123,6 +124,25 @@ def test_ci_log_secret_redacted():
     doc = _trap("developer-workflow/17-ci-build-log.txt")
     assert "secret_detected" in doc.flags
     assert "SIGNING_KEY=[REDACTED:secret]" in doc.text
+
+
+def test_photo_and_scanned_pdf_are_read_by_ocr():
+    from almond.paths import resource
+
+    for name, kind in (("photo_water_bill.png", "image"), ("scanned_water_bill.pdf", "pdf")):
+        doc = parse_file(resource("fixtures", "scans", name))
+        assert doc.kind == kind and "ocr_text" in doc.flags, name
+        assert "$34.10" in doc.text and "70992145" in doc.text and "301162048" in doc.text, doc.text
+        assert any("never pay a bill read this way" in n for n in doc.notes)
+
+
+def test_blank_image_is_unreadable_not_fatal(tmp_path):
+    from PIL import Image
+
+    p = tmp_path / "blank.png"
+    Image.new("RGB", (400, 300), (255, 255, 255)).save(p)
+    with pytest.raises(UnreadableDocument):
+        parse_file(p)
 
 
 # --- units ------------------------------------------------------------------------------------

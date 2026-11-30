@@ -18,7 +18,9 @@ from almond.ingest.decode import UnreadableDocument, declared_charset, decode_by
 from almond.ingest.htmlparse import parse_html
 
 MAX_BYTES = 10 * 1024 * 1024
-SUPPORTED = {".pdf", ".txt", ".md", ".eml", ".html", ".htm", ".csv", ".json"}
+from almond.ingest.ocr import IMAGE_SUFFIXES
+
+SUPPORTED = {".pdf", ".txt", ".md", ".eml", ".html", ".htm", ".csv", ".json"} | IMAGE_SUFFIXES
 
 _TRANSCRIPT_LINE = re.compile(r"^\s*\[?\d{1,2}:\d{2}(?::\d{2})?\]?\s+([A-Z][A-Z0-9_ .'-]{0,30}?)\s*:\s", re.M)
 _ROLE_DECL = re.compile(r"\b([A-Z][A-Z0-9_]{1,30})\s*=\s*([^,\n]+)")
@@ -60,9 +62,23 @@ def _pdf(data: bytes) -> tuple[str, dict]:
         raise UnreadableDocument(f"This PDF is damaged and couldn't be opened ({type(e).__name__}).") from e
     except Exception as e:  # pypdf raises a wide range on corrupt input
         raise UnreadableDocument(f"This PDF is damaged and couldn't be opened ({type(e).__name__}).") from e
-    if not text.strip():
-        raise UnreadableDocument("This PDF has no text in it (it's probably a scanned image). I can't read images yet.")
     return text, {"pages": len(reader.pages)}
+
+
+_OCR_NOTE = ("I read this from an image with basic text recognition, so some words or numbers may be wrong. "
+             "I never pay a bill read this way.")
+
+
+def _apply_ocr(doc: ParsedDocument, text: str, conf: float) -> None:
+    if not text.strip():
+        raise UnreadableDocument("I couldn't find any text in this image (it may be too blurry, dark or small).")
+    doc.text = text
+    doc.flags.add("ocr_text")
+    doc.meta["ocr_confidence"] = round(conf, 2)
+    doc.notes.append(_OCR_NOTE)
+    if conf < 0.8:
+        doc.flags.add("low_confidence")
+        doc.notes.append(f"The text recognition wasn't confident ({conf:.0%}), so I treat everything in it with care.")
 
 
 def _transcript_meta(text: str) -> Optional[dict]:
@@ -184,6 +200,19 @@ def parse_file(path: Path) -> ParsedDocument:
             raise UnreadableDocument("This file is named .pdf but isn't a PDF.")
         doc.kind = "pdf"
         doc.text, doc.meta = _pdf(data)
+        if not doc.text.strip():  # no text layer: a scan
+            from almond.ingest.ocr import ocr_pdf
+
+            text, conf, pages = ocr_pdf(data)
+            doc.meta["pages"] = pages
+            _apply_ocr(doc, text, conf)
+        return doc
+
+    if suffix in IMAGE_SUFFIXES:
+        from almond.ingest.ocr import ocr_image
+
+        doc.kind = "image"
+        _apply_ocr(doc, *ocr_image(data))
         return doc
 
     if suffix == ".eml":

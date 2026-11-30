@@ -463,6 +463,20 @@ def approve(
 
 
 @app.command()
+def dashboard(port: int = typer.Option(8770, "--port", help="Port on 127.0.0.1.")) -> None:
+    """Web dashboard: start a demo run, watch it live, stop it (kill switch), and see the Today card."""
+    import uvicorn
+
+    from almond.config import Settings
+    from almond.dashboard import make_app
+    from almond.paths import Paths
+
+    settings, paths = Settings.load(), Paths.from_env()
+    typer.secho(f"Almond dashboard: http://127.0.0.1:{port}  (Ctrl-C to stop)", bold=True)
+    uvicorn.run(make_app(paths, settings.sandbox_url), host="127.0.0.1", port=port, log_level="warning")
+
+
+@app.command()
 def monitor() -> None:
     """Live terminal view of the current run's audit stream (k = kill)."""
     from almond.config import Settings

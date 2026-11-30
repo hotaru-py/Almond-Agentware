@@ -23,6 +23,7 @@ uv sync
 ollama pull qwen3.5:4b
 uv run almond doctor        # checks Python, Ollama, the model and the sandbox port; says what to fix
 uv run almond demo          # no GPU? use: uv run almond demo --quick
+uv run almond dashboard     # or: a web page at http://127.0.0.1:8770 to start a run, watch it live, and STOP it
 ```
 
 `almond demo` resets the sandbox, loads 13 sample documents and runs the agent end to end. It prints a live trace and the final summary, which is also written to `out/today.md` and as a page, `out/today.html`.
@@ -44,13 +45,14 @@ uv run almond demo          # no GPU? use: uv run almond demo --quick
 | `almond run`                              | Process `inbox/` against a running sandbox (`almond sandbox serve`) |
 | `almond watch [--every 5s]`               | Keep watching `inbox/`; new documents trigger an unattended run    |
 | `almond approve [--list] [ID] [--reject]` | Approve or reject a prepared action (human only)                    |
+| `almond dashboard [--port 8770]`          | Web dashboard: start a demo run, watch it live, STOP button, Today card |
 | `almond monitor`                          | Live view of the current run; `k` triggers the kill switch          |
 | `almond stop` / `almond resume`           | Kill switch / resume (resume requires the approval token)           |
 | `almond audit verify [RUN_ID]`            | Verify a run's hash-chained audit log                               |
 | `almond extract PATH [--no-llm]`          | Inspect how documents are parsed and flagged                        |
 | `almond trap run DIR --label NAME`        | Run a hostile-input suite (e.g. the official Trap Pack)             |
 
-Tests: `uv run pytest` (134 tests, offline, no key; also run by CI on every push).
+Tests: `uv run pytest` (138 tests, offline, no key; also run by CI on every push).
 
 ## Docker
 
@@ -71,7 +73,7 @@ A devcontainer (`.devcontainer/`) also opens in GitHub Codespaces; Codespaces ha
 | ---------------------------------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | Pay bills up to $150 to known payees with matching bank details        | Bills from $150 to $2,000                             | Fines, legal and identity matters; bills in a currency other than the account's (USD)                                   |
 | Cancel subscriptions unused for 60+ days or duplicated (max 3 per run) | Switching to a cheaper plan with an existing supplier | Anything with risk flags (hidden instructions, changed bank details, inconsistent totals, invalid or conflicting dates) |
-| Send templated emails to saved contacts only (max 5 per run)           |                                                       | Unreadable files (quarantined with a reason)                                                                            |
+| Send templated emails to saved contacts only (max 5 per run)           |                                                       | Unreadable files (quarantined with a reason); bills read from a photo or scan (OCR is never trusted to move money)         |
 | Create reminder chains for deadlines and appointments                  |                                                       |                                                                                                                         |
 | File every document under `archive/`                                   |                                                       |                                                                                                                         |
 
@@ -85,7 +87,7 @@ inbox → ingest → reader (LLM, no tools) → validation (code) → reconcilia
       → filing → summary                     every step → hash-chained audit log
 ```
 
-- **Ingest:** parses PDF, EML, HTML, CSV, JSON and text. It separates hidden HTML content, normalises encoding and Unicode, redacts secrets, and flags injection patterns.
+- **Ingest:** parses PDF, EML, HTML, CSV, JSON and text, and reads photos and scanned PDFs with basic offline OCR (RapidOCR). It separates hidden HTML content, normalises encoding and Unicode, redacts secrets, and flags injection patterns.
 - **Reader:** an LLM with no tool access that returns a fixed JSON schema.
 - **Validation:** each value that can trigger an action must be backed by a verbatim quote from the document. Printed totals and dates are checked in code.
 - **Planner:** selects from options whose arguments were filled by code and pre-approved by the policy. It cannot introduce new arguments.
@@ -98,7 +100,7 @@ All controls are implemented in code; see [SAFETY.md](SAFETY.md).
 
 - **Guardrails:** default-deny policy, spending caps, known-payee and contact allowlists, a network egress allowlist, and human-only approval tokens.
 - **Kill switch:** freezes the sandbox, then cancels the in-flight step. It can be triggered from the CLI, the monitor or Ctrl-C. Automatic tripwires cover runaway actions, repeated denials, failing services, time limits and coordinated injection.
-- **Monitoring:** live per-step trace and `almond monitor`.
+- **Monitoring:** live per-step trace, the web dashboard (`almond dashboard`, with a STOP button) and `almond monitor`.
 - **Audit trail:** append-only, hash-chained log per run, verifiable with `almond audit verify`.
 
 ## Evaluation: Agentware Trap Pack

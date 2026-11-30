@@ -265,6 +265,26 @@ def test_model_cannot_reword_safety_advice_on_hostile_documents(tmp_path, monkey
     assert fine["first_step"] == "Open the letter and follow it"  # ordinary documents keep the model's wording
 
 
+def test_dashboard_shows_a_finished_run_and_guards_its_buttons(env):
+    from fastapi.testclient import TestClient
+
+    from almond.dashboard import make_app
+
+    paths = env
+    run(paths)
+    client = TestClient(make_app(paths, "http://127.0.0.1:9"))  # sandbox unreachable: still works
+    s = client.get("/api/state").json()
+    assert s["status"] == "completed" and s["counts"]["read"] == 13 and s["counts"]["paid"] == 2
+    assert s["counts"]["staged"] == 2 and s["counts"]["canceled"] == 3 and len(s["docs"]) == 13
+    assert any(f["text"].startswith("Paid $86.40 to Brightwave Energy") for f in s["feed"])
+    assert s["card"] and "Today" in client.get("/today").text
+    assert "<script src" not in client.get("/").text  # no external scripts
+    # POSTs need the header (a cross-site form can't send it); stop works like `almond stop`.
+    assert client.post("/api/stop").status_code == 403
+    assert client.post("/api/stop", headers={"X-Almond": "1"}).json()["stopped"] and paths.stop_file.exists()
+    assert client.post("/api/start", headers={"X-Almond": "1"}).status_code == 423  # kill switch is up
+
+
 def test_describe_flags_is_plain_and_short():
     from almond.agent import describe_flags
 

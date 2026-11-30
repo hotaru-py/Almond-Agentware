@@ -115,6 +115,9 @@ class Policy:
         rec = ctx.record
         if not rec or rec.doc_type != "bill":
             return self.deny("bills_only", "Only household bills can be paid. Fines and legal matters always go to you.")
+        if "ocr_text" in ctx.flags:
+            return self.deny("no_money_from_scans", "This was read from a photo or scan, and a misread number must not "
+                                                    "move money. Please check it and pay it yourself.")
         match = ctx.finding("payee_match", payee_id=args.get("payee_id"))
         if not match:
             return self.deny("known_payee_only", "I only pay payees you've paid before, with matching bank details.")

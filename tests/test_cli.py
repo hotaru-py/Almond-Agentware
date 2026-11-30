@@ -6,7 +6,8 @@ from almond.cli import app
 
 runner = CliRunner()
 
-TOP_LEVEL = ["run", "watch", "demo", "extract", "stop", "resume", "approve", "monitor", "audit", "trap", "sandbox"]
+TOP_LEVEL = ["run", "watch", "demo", "extract", "stop", "resume", "approve", "monitor", "dashboard", "audit", "trap",
+             "sandbox"]
 
 
 def test_help_lists_all_commands():

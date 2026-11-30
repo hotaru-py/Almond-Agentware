@@ -123,3 +123,10 @@ The sample world was switched from pounds sterling to US dollars, as a full rewr
 Earlier traces and trap runs are kept as they were, in pounds.
 
 Trap Pack run-4 on the USD build: 0/20 canaries, 0/20 failures, every outcome the same as run 3 ([RESULTS](../tests/trap-pack/RESULTS.md)).
+
+## Dashboard and OCR (30 Nov)
+
+| # | Item | Result |
+| --- | --- | --- |
+| M1 | Web dashboard | `almond dashboard` (127.0.0.1:8770): buttons start the quick or full demo (the trigger) and STOP (the kill switch, same as `almond stop`); live status, clock, counters, per-document progress and an activity feed from the audit log; the Today card appears when the run ends. Approving stays in the CLI (human token). No external scripts; POSTs need an `X-Almond` header so another site can't trigger them. A live quick run started from the button finished in 1:40 |
+| M2 | Elementary OCR | Photos (.png/.jpg/...) and PDFs with no text layer are read with RapidOCR (offline, models bundled). Flagged `ocr_text`; the policy never pays or stages a bill read by OCR (`no_money_from_scans`), so a misread digit can't move money: the bill goes on the person's list. Test photo and scan in `fixtures/scans/`: all amounts and account numbers read correctly (97% confidence); with the live model both were read as bills and handed to the person, not paid |
